@@ -1,12 +1,14 @@
+import { siteAsset } from '../../../lib/site-assets';
+
 // Results and event links from the original Path to Pro front page.
 // https://www.fortnitepathtopro.com/
 /** Fortnite Tracker regional PR (indexed Nov 28, 2026). Not Epic's separate official PR. */
 export const trioShowcaseRoster = [
-  { name: 'Deckzee', role: 'IGL', region: 'EU', prLabel: '113K+', src: '/creators/deckzee.png' },
-  { name: 'Higgs', role: 'Fragger', region: 'NAC', prLabel: '214K+', src: '/discover/higgs.webp' },
-  { name: 'KalGamer', role: 'Fragger', region: 'ME', prLabel: '152K+', src: '/discover/kal.webp' },
-  { name: 'OliverOG', role: 'Support', region: 'NAC', prLabel: '67K+', src: '/discover/oliverog.webp' },
-  { name: 'Blake', role: 'Fragger', region: 'NAC', prLabel: '33K+', src: '/discover/blake.webp' },
+  { name: 'Deckzee', role: 'IGL', region: 'EU', prLabel: '113K+', src: siteAsset('/creators/deckzee.png') },
+  { name: 'Higgs', role: 'Fragger', region: 'NAC', prLabel: '214K+', src: siteAsset('/discover/higgs.webp') },
+  { name: 'KalGamer', role: 'Fragger', region: 'ME', prLabel: '152K+', src: siteAsset('/discover/kal.webp') },
+  { name: 'OliverOG', role: 'Support', region: 'NAC', prLabel: '67K+', src: siteAsset('/discover/oliverog.webp') },
+  { name: 'Blake', role: 'Fragger', region: 'NAC', prLabel: '33K+', src: siteAsset('/discover/blake.webp') },
 ] as const;
 
 export const coachedPlayers = [
@@ -57,7 +59,7 @@ export const vouches = [
     name: 'DiegoPlayz',
     role: 'FNCS Grand Finalist',
     href: 'https://x.com/DiegoPlayzfn',
-    src: '/discover/vouches/diego.jpg',
+    src: siteAsset('/discover/vouches/diego.jpg'),
     quote: 'Best coach I have ever worked with, it truly felt like my skill tripled just within weeks of coaching.',
     detail: 'Deckzee coached Diego in the Solo Series tournaments and also live coached him and his team to qualify to the Grand Finals.',
   },
@@ -65,7 +67,7 @@ export const vouches = [
     name: 'Rabbit',
     role: 'Fortnite Player',
     href: 'https://x.com/rabbitfn',
-    src: '/discover/vouches/rabbit.jpg',
+    src: siteAsset('/discover/vouches/rabbit.jpg'),
     quote: 'Tier 1 coach of the game.',
     detail: 'Whenever I need to improve in some aspect of the game, I ask Deckzee for help because I know he has the solution and the experience.',
   },
@@ -73,7 +75,7 @@ export const vouches = [
     name: 'NoahWPlays',
     role: 'Fortnite Pro & Creator',
     href: 'https://x.com/NoahWPlays',
-    src: '/discover/vouches/noah.jpg',
+    src: siteAsset('/discover/vouches/noah.jpg'),
     quote: 'Deckzee knows what he is doing.',
     detail: 'Deckzee is a very experienced player and has shown he can place well even on other regions. That alone shows he knows the game at a high level.',
   },
@@ -81,7 +83,7 @@ export const vouches = [
     name: 'OliverOG',
     role: 'FNCS Grand Finalist',
     href: 'https://x.com/oliverog',
-    src: '/discover/oliverog.webp',
+    src: siteAsset('/discover/oliverog.webp'),
     quote: 'Learned so much in such a short time period. He set us up perfectly for Grand-Finals.',
     detail: 'Deckzee coached OliverOG and his trio for a whole season preparing for FNCS and they qualified in their first game.',
   },

@@ -1,5 +1,6 @@
 import type { CategorySlug } from './categories';
 import type { Lesson } from './masterclasses';
+import { siteAsset } from './site-assets';
 
 export type CourseModule = { id: string; title: string; lessons: Lesson[] };
 
@@ -70,10 +71,10 @@ const listPrices = {
   coaching: { season: 500, advancedSeason: 2500 },
 } as const;
 
-/** Local creator avatars for masterclass attribution (public static assets). */
+/** Creator avatars for masterclass attribution (Cloudflare R2). */
 export const creatorAvatars: Record<string, string> = {
-  Deckzee: '/creators/deckzee.png',
-  MariusCow: '/creators/mariuscow.png',
+  Deckzee: siteAsset('/creators/deckzee.png'),
+  MariusCow: siteAsset('/creators/mariuscow.png'),
 };
 
 export function creatorAvatar(creator: string) {

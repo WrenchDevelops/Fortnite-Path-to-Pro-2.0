@@ -2,6 +2,7 @@ import type { CategorySlug } from '../categories';
 import { creatorAvatar, type CoursePage, type CourseReview } from '../masterclass-catalog';
 import { premiumMarketingUrl, premiumMembership } from '../premium-membership';
 import { masterclassArtwork, masterclassSearchArtwork } from '../search/masterclass-artwork';
+import { siteAsset } from '../site-assets';
 
 export type CartKind = 'masterclass' | 'premium';
 
@@ -72,7 +73,7 @@ function ratingFor(reviews: CourseReview[]): CartRating | null {
 }
 
 function coverFor(slug: CategorySlug) {
-  if (slug === 'coaching') return '/creators/deckzee.png';
+  if (slug === 'coaching') return siteAsset('/creators/deckzee.png');
   return masterclassSearchArtwork[slug] ?? masterclassArtwork[slug] ?? null;
 }
 
@@ -119,7 +120,7 @@ export function lineFromPremiumMembership(plan: 'monthly' | 'yearly'): CartLine 
     title: premiumMembership.title,
     seller: 'Path to Pro',
     sellerAvatar: null,
-    image: '/discover/masterclasses.png',
+    image: siteAsset('/discover/masterclasses.png'),
     price,
     checkoutUrl: premiumMarketingUrl(),
     billing: plan,

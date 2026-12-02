@@ -1,4 +1,5 @@
 import { categories, type Category, type CategorySlug } from './categories';
+import { siteAsset } from './site-assets';
 
 export type CatalogBreadcrumbIcon = { kind: 'discovery' } | { kind: 'mark'; src: string };
 
@@ -9,11 +10,11 @@ export type CatalogBreadcrumbItem = {
 };
 
 const categoryMarks: Record<CategorySlug, string> = {
-  beginner: '/masterclasses/beginner.png',
-  intermediate: '/masterclasses/intermediate.png',
-  advanced: '/masterclasses/advanced.png',
-  fighting: '/discover/fighting.png',
-  coaching: '/creators/deckzee.png',
+  beginner: siteAsset('/masterclasses/beginner.png'),
+  intermediate: siteAsset('/masterclasses/intermediate.png'),
+  advanced: siteAsset('/masterclasses/advanced.png'),
+  fighting: siteAsset('/discover/fighting.png'),
+  coaching: siteAsset('/creators/deckzee.png'),
 };
 
 function categoryIcon(slug: CategorySlug): CatalogBreadcrumbIcon {

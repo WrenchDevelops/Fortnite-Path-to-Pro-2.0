@@ -1,19 +1,20 @@
 import type { MasterclassSlug } from '../masterclasses';
+import { siteAsset } from '../site-assets';
 
 /** Full-size covers for discover tiles and listings. */
 export const masterclassArtwork: Partial<Record<MasterclassSlug, string>> = {
-  beginner: '/masterclasses/beginner.png',
-  intermediate: '/masterclasses/intermediate.png',
-  advanced: '/masterclasses/advanced.png',
-  fighting: '/discover/fighting.png',
+  beginner: siteAsset('/masterclasses/beginner.png'),
+  intermediate: siteAsset('/masterclasses/intermediate.png'),
+  advanced: siteAsset('/masterclasses/advanced.png'),
+  fighting: siteAsset('/discover/fighting.png'),
 };
 
 /** Lightweight 16:9 WebP thumbs for search overlays. */
 export const masterclassSearchArtwork: Partial<Record<MasterclassSlug, string>> = {
-  beginner: '/masterclasses/search/beginner.webp',
-  intermediate: '/masterclasses/search/intermediate.webp',
-  advanced: '/masterclasses/search/advanced.webp',
-  fighting: '/masterclasses/search/fighting.webp',
+  beginner: siteAsset('/masterclasses/search/beginner.webp'),
+  intermediate: siteAsset('/masterclasses/search/intermediate.webp'),
+  advanced: siteAsset('/masterclasses/search/advanced.webp'),
+  fighting: siteAsset('/masterclasses/search/fighting.webp'),
 };
 
 export const masterclassSearchArtworkUrls = Object.values(masterclassSearchArtwork).filter(Boolean) as string[];

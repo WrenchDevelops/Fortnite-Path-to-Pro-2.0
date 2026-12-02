@@ -4,11 +4,12 @@ import { X, BookOpen } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../../components/ui/Button';
 import type { Masterclass } from '../../../lib/masterclasses';
+import { siteAsset } from '../../../lib/site-assets';
 
 const artwork: Partial<Record<Masterclass['slug'], string>> = {
-  beginner: '/masterclasses/beginner.png',
-  intermediate: '/masterclasses/intermediate.png',
-  advanced: '/masterclasses/advanced.png',
+  beginner: siteAsset('/masterclasses/beginner.png'),
+  intermediate: siteAsset('/masterclasses/intermediate.png'),
+  advanced: siteAsset('/masterclasses/advanced.png'),
 };
 
 export function MasterclassPreviews({ courses }: { courses: Masterclass[] }) {

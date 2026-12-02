@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { siteAsset } from '../../../lib/site-assets';
 
 type Player = { name: string; portrait: string; profile: string };
 
@@ -50,7 +51,7 @@ export function CoachedPlayers({ players, achievements }: { players: readonly Pl
             onMouseEnter={() => hoverPlayer(index)}
             onFocus={() => { clearHoverTimer(); setActive(index); }}
           >
-            <img src={`/discover/${portrait}.webp`} alt="" width={68} height={68} loading="lazy" />
+            <img src={siteAsset(`/discover/${portrait}.webp`)} alt="" width={68} height={68} loading="lazy" />
             <span className="discover-coached__details" aria-hidden="true">
               <strong>{name}</strong><span>{achievements[index]}</span>
             </span>

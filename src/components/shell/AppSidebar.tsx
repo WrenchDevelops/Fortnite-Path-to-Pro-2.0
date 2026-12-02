@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import logoUrl from '../../assets/path-to-pro-logo.png';
 import { categories, type CategorySlug } from '../../lib/categories';
 import { getFirebaseWebApp } from '../../lib/firebase-client';
+import { siteAsset } from '../../lib/site-assets';
 import { useDiscoverySearch } from '../search/discovery-search';
 import { AccountMenu } from './AccountMenu';
 import { useCart } from './use-cart';
@@ -42,11 +43,11 @@ export function AppSidebar({drawer, signedIn, authReady, avatar, buttons, onTogg
 }
 
 const courseShortcut: Record<CategorySlug, { label: string; href: string; mark: string }> = {
-  beginner: { label: 'Beginner', href: '/learn/beginner', mark: '/masterclasses/beginner.png' },
-  intermediate: { label: 'Intermediate', href: '/learn/intermediate', mark: '/masterclasses/intermediate.png' },
-  advanced: { label: 'Advanced', href: '/learn/advanced', mark: '/masterclasses/advanced.png' },
-  fighting: { label: 'Fighting', href: '/learn/fighting', mark: '/discover/fighting.png' },
-  coaching: { label: 'Coaching', href: '/coaching', mark: '/creators/deckzee.png' },
+  beginner: { label: 'Beginner', href: '/learn/beginner', mark: siteAsset('/masterclasses/beginner.png') },
+  intermediate: { label: 'Intermediate', href: '/learn/intermediate', mark: siteAsset('/masterclasses/intermediate.png') },
+  advanced: { label: 'Advanced', href: '/learn/advanced', mark: siteAsset('/masterclasses/advanced.png') },
+  fighting: { label: 'Fighting', href: '/learn/fighting', mark: siteAsset('/discover/fighting.png') },
+  coaching: { label: 'Coaching', href: '/coaching', mark: siteAsset('/creators/deckzee.png') },
 };
 
 const courseSlugs = new Set<string>(categories.map((category) => category.slug));

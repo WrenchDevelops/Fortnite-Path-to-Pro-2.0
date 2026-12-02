@@ -3,6 +3,7 @@
 import { Play } from 'lucide-react';
 import { useState } from 'react';
 import { masterclassTrailers } from '../../../lib/masterclass-catalog';
+import { siteAsset } from '../../../lib/site-assets';
 
 const trailerId = masterclassTrailers.beginner;
 
@@ -23,7 +24,7 @@ export function DiscoveryTrailer() {
           />
         ) : (
           <button type="button" className="discover-trailer__play" aria-label="Play the official masterclass trailer" onClick={() => setPlaying(true)}>
-            <img src="/discover/official-trailer.webp" alt="" width={1280} height={720} fetchPriority="high" />
+            <img src={siteAsset('/discover/official-trailer.webp')} alt="" width={1280} height={720} fetchPriority="high" />
             <span className="discover-trailer__icon"><Play size={24} fill="currentColor" aria-hidden="true" /></span>
           </button>
         )}

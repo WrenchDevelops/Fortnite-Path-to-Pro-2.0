@@ -11,7 +11,8 @@
     "preview": "next start",
     "test": "playwright test",
     "search:index": "node scripts/sync-search-index.mjs",
-    "search:watch": "node scripts/sync-search-index.mjs --watch"
+    "search:watch": "node scripts/sync-search-index.mjs --watch",
+    "assets:sync": "node scripts/r2-sync-assets.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1178.0",

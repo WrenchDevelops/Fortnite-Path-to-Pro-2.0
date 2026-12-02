@@ -1,7 +1,8 @@
+import { siteAsset } from '../site-assets';
 import { profileLink } from './links';
 
 /** Default profile banner, served from Cloudflare R2. */
-export const defaultProfileBanner = 'https://assets.fortnitepathtopro.com/banners/profile-default-banner.jpg';
+export const defaultProfileBanner = siteAsset('/banners/profile-default-banner.jpg');
 
 /** Resolve a stored banner for display, including local data URLs used before upload. */
 export function profileBannerSrc(banner?: string) {

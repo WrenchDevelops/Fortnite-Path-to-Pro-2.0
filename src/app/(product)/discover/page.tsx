@@ -6,6 +6,8 @@ import heroImage from '../../../assets/discover-hero.jpg';
 
 import { Button } from '../../../components/ui/Button';
 
+import { siteAsset } from '../../../lib/site-assets';
+
 import { AchievementGallery } from './AchievementGallery';
 
 import { CoachedPlayers } from './CoachedPlayers';
@@ -174,7 +176,7 @@ export default function DiscoveryPage() {
 
                 <div className="coaching-card__season-head"><h2 id="discover-coaching-title">Seasonal<br />{' '}coaching</h2><span>With Deckzee</span></div>
 
-                <img className="coaching-card__portrait" src="/creators/deckzee.png" alt="Deckzeeâ€™s in-game portrait" loading="lazy" />
+                <img className="coaching-card__portrait" src={siteAsset('/creators/deckzee.png')} alt="Deckzeeâ€™s in-game portrait" loading="lazy" />
 
                 <div className="coaching-card__season-copy"><p>Two months of coaching focused on your game and your goals.</p><Button href="/coaching" size="large" trailingIcon={<ArrowRight />}>Explore coaching</Button></div>
 
@@ -182,7 +184,7 @@ export default function DiscoveryPage() {
 
               <article className="coaching-card coaching-card--plan">
 
-                <img className="coaching-card__art" src="/discover/masterclasses.jpg" alt="" loading="lazy" />
+                <img className="coaching-card__art" src={siteAsset('/discover/masterclasses.jpg')} alt="" loading="lazy" />
 
                 <div className="coaching-card__content"><h3>Personalized<br />{' '}game plans</h3><p>Build a clearer approach around your play, from practice to competition.</p></div>
 
@@ -190,7 +192,7 @@ export default function DiscoveryPage() {
 
               <article className="coaching-card coaching-card--vod">
 
-                <img className="coaching-card__art" src="/discover/endgame.jpg" alt="" loading="lazy" />
+                <img className="coaching-card__art" src={siteAsset('/discover/endgame.jpg')} alt="" loading="lazy" />
 
                 <div className="coaching-card__content"><h3>VOD reviews</h3><p>Break down your decisions and find opportunities to improve.</p></div>
 
@@ -198,7 +200,7 @@ export default function DiscoveryPage() {
 
               <article className="coaching-card coaching-card--calls">
 
-                <img className="coaching-card__art" src="/discover/trio.jpg" alt="" loading="lazy" />
+                <img className="coaching-card__art" src={siteAsset('/discover/trio.jpg')} alt="" loading="lazy" />
 
                 <div className="coaching-card__content"><h3>Private coaching calls</h3><p>Talk through your game directly with Deckzee.</p></div>
 

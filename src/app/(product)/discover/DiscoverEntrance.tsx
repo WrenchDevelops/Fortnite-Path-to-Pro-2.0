@@ -4,6 +4,7 @@ import { ArrowDown } from 'lucide-react';
 import { motion, MotionConfig, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../../components/ui/Button';
+import { siteAsset } from '../../../lib/site-assets';
 import heroImage from '../../../assets/discover-hero.jpg';
 
 const ease = [0.4, 0, 0.2, 1] as const;
@@ -308,7 +309,7 @@ export function DiscoverEntrance({ children }: DiscoverEntranceProps) {
       measuredSeeks = 0;
       position = openingTime;
       target = openingTime;
-      video.src = '/discover/montage.mp4';
+      video.src = siteAsset('/discover/montage.mp4');
       video.load();
     };
     const onLoaded = () => {

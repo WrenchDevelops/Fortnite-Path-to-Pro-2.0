@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
+import { siteAsset } from '../../../lib/site-assets';
 import { progression } from './discovery-content';
 
 const courses = [
-  { slug: 'beginner', label: 'Beginner', ...progression.beginner, image: '/masterclasses/beginner.png' },
-  { slug: 'intermediate', label: 'Intermediate', ...progression.intermediate, image: '/masterclasses/intermediate.png' },
-  { slug: 'advanced', label: 'Advanced', ...progression.advanced, image: '/masterclasses/advanced.png' },
-  { slug: 'fighting', label: 'Fighting', range: 'All PR levels', detail: 'Focus on fighting skills across levels with Deckzee and MariusCow.', image: '/discover/fighting.png' },
+  { slug: 'beginner', label: 'Beginner', ...progression.beginner, image: siteAsset('/masterclasses/beginner.png') },
+  { slug: 'intermediate', label: 'Intermediate', ...progression.intermediate, image: siteAsset('/masterclasses/intermediate.png') },
+  { slug: 'advanced', label: 'Advanced', ...progression.advanced, image: siteAsset('/masterclasses/advanced.png') },
+  { slug: 'fighting', label: 'Fighting', range: 'All PR levels', detail: 'Focus on fighting skills across levels with Deckzee and MariusCow.', image: siteAsset('/discover/fighting.png') },
 ] as const;
 
 export function MasterclassProgression() {

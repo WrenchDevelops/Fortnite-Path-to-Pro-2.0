@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, Maximize2, X } from 'lucide-react';
 import { money } from '../../../lib/masterclass-catalog';
+import { siteAsset } from '../../../lib/site-assets';
 import { deckzeeResults } from './discovery-content';
 
 const AUTO_MS = 4300;
@@ -129,7 +130,7 @@ export function AchievementGallery() {
                   pauseTemporarily();
                 }
               }}>
-              <img src={`/discover/achievements/${image}`} alt={active ? `${event} leaderboard showing Deckzee's ${placement} placement` : ''} draggable={false} loading="lazy" />
+              <img src={siteAsset(`/discover/achievements/${image}`)} alt={active ? `${event} leaderboard showing Deckzee's ${placement} placement` : ''} draggable={false} loading="lazy" />
               {active && <span aria-hidden="true"><Maximize2 size={17} /></span>}
             </button>
           </motion.div>;
@@ -184,7 +185,7 @@ export function AchievementGallery() {
           <div className="achievement-lightbox__bar"><div><strong>{result.event}</strong><span>{result.placement} <span aria-hidden="true">·</span> {money(result.prize)} earned</span></div><button type="button" onClick={closeViewer} aria-label="Close screenshot"><X size={22} /></button></div>
           <div className="achievement-lightbox__image">
             <AnimatePresence mode="popLayout" initial={false} custom={direction}>
-              <motion.img key={selected} custom={direction} initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: direction * 35, scale: 0.985 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: direction * -35, scale: 0.985 }} transition={{ duration: reducedMotion ? 0 : 0.24, ease: 'easeOut' }} src={`/discover/achievements/${result.image}`} alt={`${result.event} leaderboard showing Deckzee's ${result.placement} placement`} />
+              <motion.img key={selected} custom={direction} initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: direction * 35, scale: 0.985 }} animate={{ opacity: 1, x: 0, scale: 1 }} exit={reducedMotion ? { opacity: 0 } : { opacity: 0, x: direction * -35, scale: 0.985 }} transition={{ duration: reducedMotion ? 0 : 0.24, ease: 'easeOut' }} src={siteAsset(`/discover/achievements/${result.image}`)} alt={`${result.event} leaderboard showing Deckzee's ${result.placement} placement`} />
             </AnimatePresence>
           </div>
           <div className="achievement-lightbox__bottom"><span>{String(selected + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</span><div><button type="button" onClick={() => navigate(-1, true)} aria-label="Previous achievement"><ArrowLeft size={20} /></button><button type="button" onClick={() => navigate(1, true)} aria-label="Next achievement"><ArrowRight size={20} /></button></div><a href={`https://fortnitetracker.com/events/${result.leaderboard}`}>View leaderboard <ArrowUpRight size={16} /></a></div>
