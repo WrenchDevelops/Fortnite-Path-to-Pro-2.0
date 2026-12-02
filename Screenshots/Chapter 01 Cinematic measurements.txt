@@ -1,0 +1,121 @@
+1920 player { top: 1000, max: 2972 } [ '1', '0', '0' ]
+1920 transition { top: 1600, max: 2972 } [ '0', '1', '0' ]
+1920 coach { top: 2200, max: 2972 } [ '0', '0.164648', '0.558247' ]
+1920 path { top: 2972, max: 2972 } [ '0', '0', '1' ]
+geometry 1920 [
+  {
+    name: 'discover__scroll',
+    rect: {
+      x: 257,
+      y: 81,
+      width: 1646,
+      height: 982,
+      top: 81,
+      right: 1903,
+      bottom: 1063,
+      left: 257
+    }
+  },
+  {
+    name: 'discover-stage__frame',
+    rect: {
+      x: 297,
+      y: 181,
+      width: 1566,
+      height: 782,
+      top: 181,
+      right: 1863,
+      bottom: 963,
+      left: 297
+    }
+  },
+  {
+    name: 'discover-intro__stage',
+    rect: {
+      x: 297,
+      y: 334.171875,
+      width: 845.625,
+      height: 475.65625,
+      top: 334.171875,
+      right: 1142.625,
+      bottom: 809.828125,
+      left: 297
+    }
+  },
+  {
+    name: 'story',
+    rect: {
+      x: 1206.625,
+      y: 181,
+      width: 656.375,
+      height: 782,
+      top: 181,
+      right: 1863,
+      bottom: 963,
+      left: 1206.625
+    }
+  }
+] original
+reverse 1920 0
+1440 player { top: 1000, max: 2835 } [ '1', '0', '0' ]
+1440 transition { top: 1600, max: 2835 } [ '0', '1', '0' ]
+1440 coach { top: 2200, max: 2835 } [ '0', '0', '0.955712' ]
+1440 path { top: 2835, max: 2835 } [ '0', '0', '1' ]
+geometry 1440 [
+  {
+    name: 'discover__scroll',
+    rect: {
+      x: 257,
+      y: 81,
+      width: 1166,
+      height: 802,
+      top: 81,
+      right: 1423,
+      bottom: 883,
+      left: 257
+    }
+  },
+  {
+    name: 'discover-stage__frame',
+    rect: {
+      x: 297,
+      y: 109,
+      width: 1086,
+      height: 746,
+      top: 109,
+      right: 1383,
+      bottom: 855,
+      left: 297
+    }
+  },
+  {
+    name: 'discover-intro__stage',
+    rect: {
+      x: 297,
+      y: 317.0625,
+      width: 586.4375,
+      height: 329.859375,
+      top: 317.0625,
+      right: 883.4375,
+      bottom: 646.921875,
+      left: 297
+    }
+  },
+  {
+    name: 'story',
+    rect: {
+      x: 941.03125,
+      y: 109,
+      width: 441.96875,
+      height: 746,
+      top: 109,
+      right: 1383,
+      bottom: 855,
+      left: 941.03125
+    }
+  }
+] original
+play button clicked { paused: false, currentTime: 3.240634 }
+after scroll { paused: false, currentTime: 4.464741 } original
+reverse 1440 0
+reduced discover-stage

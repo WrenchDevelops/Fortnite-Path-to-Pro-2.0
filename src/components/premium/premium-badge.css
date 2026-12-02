@@ -1,0 +1,72 @@
+.premium-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 22%, transparent), transparent 62%),
+    color-mix(in srgb, var(--color-accent) 12%, var(--color-panel));
+  color: var(--color-accent);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.premium-badge svg {
+  flex: none;
+  stroke-width: 2.25;
+}
+
+.premium-badge--small {
+  gap: 3px;
+  padding: 2px 7px 2px 5px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.premium-badge--small svg {
+  width: 12px;
+  height: 12px;
+}
+
+.premium-badge--medium {
+  gap: 5px;
+  padding: 4px 10px 4px 8px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.premium-badge--medium svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .premium-badge {
+    animation: premium-badge-sheen 4.8s var(--ease-interaction) infinite;
+    background-size: 160% 100%, auto;
+  }
+}
+
+@keyframes premium-badge-sheen {
+  0%,
+  55%,
+  100% {
+    background-position: 100% 50%, 0 0;
+  }
+  70% {
+    background-position: 0% 50%, 0 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .premium-badge {
+    border-color: CanvasText;
+    color: CanvasText;
+    background: Canvas;
+    animation: none;
+  }
+}

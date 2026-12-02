@@ -1,0 +1,41 @@
+.pr-field {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  width: 100%;
+}
+
+.pr-field__input {
+  width: 100%;
+}
+
+.pr-integrity-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 100%;
+  width: fit-content;
+  margin: 0;
+  padding: 0.55rem 0.95rem 0.55rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--color-error) 35%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-error) 12%, var(--color-panel));
+  color: var(--color-primary);
+  font-size: var(--type-caption);
+  line-height: 1.4;
+}
+
+.pr-integrity-warning svg {
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--color-error);
+}
+
+.settings-pr-field .pr-integrity-warning {
+  margin-top: 0.1rem;
+}
+
+.pr-field.is-disabled {
+  opacity: 0.72;
+}

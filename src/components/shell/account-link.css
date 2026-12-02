@@ -1,0 +1,92 @@
+.account-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  padding-inline: 6px 14px;
+  border-radius: var(--radius-pill);
+  color: var(--nav-text-selected);
+  font: var(--weight-heading) 0.95rem/1 var(--font-body);
+  text-decoration: none;
+}
+
+.account-link:hover {
+  background: rgb(255 255 255 / 8%);
+}
+
+.account-link:focus-visible {
+  outline: var(--width-focus) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.account-link__avatar {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border-radius: var(--radius-pill);
+  background: rgb(255 255 255 / 12%);
+}
+
+.account-link__avatar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid color-mix(in srgb, var(--color-border-control) 88%, white);
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--time-hover) var(--ease-interaction);
+}
+
+.account-link__avatar img,
+.account-link__avatar .icon {
+  position: relative;
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  transition: scale var(--time-hover) var(--ease-interaction);
+}
+
+.account-link:hover .account-link__avatar::after,
+.account-link:focus-visible .account-link__avatar::after {
+  opacity: 1;
+}
+
+.account-link:hover .account-link__avatar img,
+.account-link:focus-visible .account-link__avatar img,
+.account-link:hover .account-link__avatar .icon,
+.account-link:focus-visible .account-link__avatar .icon {
+  scale: 0.62;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-link__avatar::after,
+  .account-link__avatar img,
+  .account-link__avatar .icon {
+    transition: none;
+  }
+
+  .account-link:hover .account-link__avatar img,
+  .account-link:focus-visible .account-link__avatar img,
+  .account-link:hover .account-link__avatar .icon,
+  .account-link:focus-visible .account-link__avatar .icon {
+    scale: 1;
+  }
+}
+
+.account-link__name {
+  overflow: hidden;
+  max-inline-size: 9rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 639px) {
+  .account-link__name { max-inline-size: 6.5rem; }
+}

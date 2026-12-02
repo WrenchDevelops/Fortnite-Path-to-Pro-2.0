@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Payment writes are server-only; merge this restriction with the live rules after checking existing payment writers.
+    // Profile fields (PR, tracker, discoverability, cooldown clocks) are owned by
+    // verified /api/account routes. Clients may only touch course progress.
+    // New-website onboarding is a Firebase data rule: existing Auth users stay
+    // incomplete until websiteOnboardingComplete and onboardingComplete are both
+    // true. Only the Admin SDK (via /api/account) may set those fields.
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if false;
+      match /payments/{paymentId} { allow read: if request.auth != null && request.auth.uid == userId; allow write: if false; }
+      match /course_progress/{courseId} { allow read, write: if request.auth != null && request.auth.uid == userId; }
+    }
+    // Course documents contain paid lesson bodies and video URLs. Only trusted servers may access them.
+    match /courses/{courseId} { allow read, write: if false; }
+    match /unclaimed_purchases/{email} { allow read, write: if false; }
+    // New payment and trio records are owned exclusively by verified server routes.
+    // Claims must be verified by the server against Stripe, not these legacy records.
+    match /paymentCustomers/{id} { allow read, write: if false; }
+    match /paymentCustomerOwners/{id} { allow read, write: if false; }
+    match /paymentCheckoutIntents/{id} { allow read, write: if false; }
+    match /paymentSubscriptions/{id} { allow read, write: if false; }
+    match /paymentIntents/{id} { allow read, write: if false; }
+    match /paymentSyncEvents/{id} { allow read, write: if false; }
+    match /paymentReviewQueue/{id} { allow read, write: if false; }
+    match /paymentRecoveryAudit/{id} { allow read, write: if false; }
+    match /paymentClaimedSessions/{id} { allow read, write: if false; }
+    match /lockedTrios/{id} { allow read, write: if false; }
+    match /trioMemberships/{id} { allow read, write: if false; }
+    match /site_settings/{document=**} { allow read: if true; allow write: if request.auth != null; }
+    match /systemLogs/{log} { allow read: if request.auth != null; allow write: if false; }
+    // Captions contain restricted transcripts; the lesson API checks access before delivery.
+    match /videoCaptions/{captionId} { allow read, write: if false; }
+    // Search segments include paid transcript and note text.
+    match /masterclassSearchSegments/{segmentId} { allow read, write: if false; }
+    match /searchSystem/{documentId} { allow read, write: if false; }
+
+    // Inbox projections are written by the verified server only.
+    match /communicationInboxes/{userId}/{collection}/{itemId} {
+      allow read: if request.auth != null && request.auth.uid == userId && collection in ['requests', 'conversations', 'notifications'];
+      allow write: if false;
+    }
+    function canReadConversation(id) {
+      let c = get(/databases/$(database)/documents/conversations/$(id));
+      let me = request.auth.uid;
+      let other = c.data.members[0] == me ? c.data.members[1] : c.data.members[0];
+      return request.auth != null && c.data.active == true && me in c.data.members
+        && !exists(/databases/$(database)/documents/chatBlocks/$(me)/users/$(other))
+        && !exists(/databases/$(database)/documents/chatBlocks/$(other)/users/$(me));
+    }
+    match /conversations/{conversationId} {
+      // Conversation listeners use getDoc, while message history uses a query.
+      // Queries must be authorized too; canReadConversation restricts results
+      // to an active, unblocked participant's conversation.
+      allow get, list: if request.auth != null && canReadConversation(conversationId);
+      allow list, write: if false;
+      match /messages/{messageId} {
+        allow read: if request.auth != null && canReadConversation(conversationId);
+        allow write: if false;
+      }
+    }
+    match /chatRequests/{id} { allow read, write: if false; }
+    match /chatBlocks/{userId}/users/{otherId} { allow read: if request.auth != null && request.auth.uid == userId; allow write: if false; }
+    match /chatReports/{id} { allow read, write: if false; }
+    match /chatRateLimits/{id} { allow read, write: if false; }
+  }
+}
+

@@ -1,0 +1,7 @@
+# Masterclass product pages
+
+Beginner, Intermediate, Advanced, Fighting, and Coaching share one product page. The four course pages read public lesson titles, summaries, thumbnails, durations, free-preview flags, and publish dates from the Firebase `courses` collection. Video URLs stay on the server and are returned only by `/api/masterclasses/[slug]/lessons/[lessonId]` after a free-preview check or a payment check.
+
+List prices are the published Path to Pro prices. Firestore stores Stripe price ids, not unit amounts. Beginner monthly ($15) and Fighting ($100) also match confirmed `users/{uid}/payments` records. There is no Premium membership product. Subscription courses show their yearly price instead. Coaching shows the published Basic and Advanced season prices. This app does not create Stripe checkout sessions. Where a course has an allowed `marketingUrl`, Subscribe now opens that existing checkout page. Add to cart keeps a masterclass or the coaching Basic season in the cart drawer. Checkout uses that same marketing URL when every item in the cart shares one.
+
+Access is read from the signed-in user's `payments` subcollection: one-time confirmed purchases, active subscriptions, expired subscriptions, and payments whose `roomType` is `trio`. Lesson completion is read from `course_progress`. No ratings, purchase counts, or reviews are invented. Reviews render only when a course `reviews` subcollection has them.

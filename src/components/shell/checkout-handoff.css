@@ -1,0 +1,143 @@
+.checkout-handoff {
+  position: fixed;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  inset: 0;
+  background: var(--color-surface);
+  pointer-events: auto;
+}
+
+.checkout-handoff__stage {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-inline-size: 22rem;
+  margin-inline: var(--space-4);
+  text-align: center;
+}
+
+.checkout-handoff__character {
+  animation: checkout-rise 350ms var(--ease-interaction) both;
+}
+
+.checkout-handoff__art {
+  inline-size: min(11rem, 52vw);
+  block-size: auto;
+  height: auto;
+  background: transparent;
+  animation: checkout-bob 1.5s ease-in-out 350ms infinite;
+}
+
+.checkout-handoff__title {
+  margin: var(--space-4) 0 0;
+  color: var(--color-primary);
+  font: var(--weight-heading) 1.5rem / 1.3 var(--font-heading);
+  animation: checkout-rise 350ms var(--ease-interaction) 80ms both;
+}
+
+.checkout-handoff__title:focus {
+  outline: none;
+}
+
+.checkout-handoff__support {
+  margin: var(--space-2) 0 0;
+  color: var(--color-secondary);
+  font: var(--weight-regular) var(--type-body) / var(--line-body) var(--font-body);
+  animation: checkout-rise 350ms var(--ease-interaction) 160ms both;
+}
+
+.checkout-handoff__track {
+  position: relative;
+  inline-size: min(16.5rem, 100%);
+  block-size: 8px;
+  margin-block-start: var(--space-5);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-background);
+  animation: checkout-rise 350ms var(--ease-interaction) 240ms both;
+}
+
+.checkout-handoff__fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -12%;
+  inline-size: 10%;
+  border-radius: inherit;
+  background: var(--color-focus);
+  animation: checkout-flow 2.1s linear infinite;
+}
+
+.checkout-handoff__fill--next {
+  animation-delay: -1.05s;
+}
+
+.app-cart__footer .app-cart__checkout-note,
+.mc-purchase__note.mc-purchase__note--error {
+  color: var(--color-error);
+}
+
+@keyframes checkout-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes checkout-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-16px); }
+}
+
+@keyframes checkout-flow {
+  0% {
+    inset-inline-start: -12%;
+    inline-size: 8%;
+  }
+
+  20% {
+    inset-inline-start: 0%;
+    inline-size: 28%;
+  }
+
+  40% {
+    inset-inline-start: 16%;
+    inline-size: 52%;
+  }
+
+  55% {
+    inset-inline-start: 36%;
+    inline-size: 58%;
+  }
+
+  75% {
+    inset-inline-start: 68%;
+    inline-size: 30%;
+  }
+
+  100% {
+    inset-inline-start: 104%;
+    inline-size: 8%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkout-handoff__character,
+  .checkout-handoff__art,
+  .checkout-handoff__title,
+  .checkout-handoff__support,
+  .checkout-handoff__track,
+  .checkout-handoff__fill {
+    animation: none;
+    transition: none;
+  }
+
+  .checkout-handoff__fill {
+    inset-inline-start: 0;
+    inline-size: 42%;
+  }
+
+  .checkout-handoff__fill--next {
+    display: none;
+  }
+}

@@ -1,0 +1,45 @@
+.auth-dialog {
+  inline-size: min(67.5rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.auth-dialog::backdrop {
+  background: rgb(7 7 10 / 72%);
+}
+
+.auth-dialog .login-page {
+  display: block;
+  min-block-size: 0;
+  block-size: auto;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.auth-dialog__close {
+  position: absolute;
+  z-index: 6;
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+}
+
+@media (width < 1100px) {
+  .auth-dialog { inline-size: min(28rem, calc(100vw - 1.5rem)); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auth-dialog::backdrop {
+    animation: auth-backdrop-in var(--time-panel) var(--ease-interaction);
+  }
+}
+
+@keyframes auth-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

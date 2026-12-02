@@ -1,0 +1,33 @@
+# Dependencies & build
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+*.local
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Playwright / test artifacts
+playwright-report/
+test-results/
+test-results-*/
+test-results-*.png
+
+# Local Next.js / emulator caches
+.vercel
+.next-emulator/
+.next-payment-test/
+.next-regression-test/
+.next-admin-test/
+test-results-payments-emulator/
+test-results-payment-regressions/
+test-results-settings-fix/
+
+# Logs
+*.log
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

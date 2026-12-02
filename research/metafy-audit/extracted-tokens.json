@@ -1,0 +1,413 @@
+{
+  "observationDateLocal": "2026-11-25",
+  "provenanceDefinitions": {
+    "measured": "Live public signed-out Chromium session.",
+    "documented": "Metafy published marketing documentation.",
+    "estimated": "Supplied screenshot estimate, with corroboration where available."
+  },
+  "measured": {
+    "referenceViewport": "1440x900",
+    "rawMeasurements": "computed-styles.json",
+    "palette": {
+      "canvasDesktop": {
+        "value": "#07070A",
+        "customProperty": "--color-bedrock",
+        "sample": "discovery.page.body"
+      },
+      "panel": {
+        "value": "#0E0E11",
+        "customProperty": "--background-color-ondark-base",
+        "sample": "login.auth.panel"
+      },
+      "panelLow": {
+        "value": "#14141A",
+        "customProperty": "--background-color-ondark-low"
+      },
+      "control": {
+        "value": "#1E1E27",
+        "customProperty": "--background-color-ondark-medium",
+        "sample": "login.auth.email"
+      },
+      "selected": {
+        "value": "#282834",
+        "customProperty": "--background-color-ondark-high",
+        "sample": "discovery.nav.discovery.selected"
+      },
+      "borderSubtle": {
+        "value": "#282834",
+        "customProperty": "--border-color-ondark-subtle",
+        "sample": "login.auth.email border"
+      },
+      "borderBase": {
+        "value": "#4C4C5C",
+        "customProperty": "--border-color-ondark-base"
+      },
+      "textPrimary": {
+        "value": "#FFFFFF",
+        "customProperty": "--text-color-ondark-primary",
+        "sample": "login.auth.email text"
+      },
+      "textSecondary": {
+        "value": "#C0C0D1",
+        "customProperty": "--text-color-ondark-secondary",
+        "sample": "discovery.page.body text"
+      },
+      "textSubtle": {
+        "value": "#9494A8",
+        "customProperty": "--text-color-ondark-subtle",
+        "sample": "login.auth.email placeholder"
+      },
+      "action": {
+        "value": "#FCD23E",
+        "customProperty": "--color-action-ondark-base",
+        "sample": "login.auth.submit"
+      },
+      "actionHover": {
+        "value": "#FDE48B",
+        "customProperty": "--color-action-ondark-active",
+        "sample": "login.auth.submit.hover"
+      },
+      "focusBorder": {
+        "value": "#5F5DFE",
+        "customProperty": "--border-color-ondark-focused",
+        "sample": "login.auth.email.keyboardFocus border"
+      },
+      "focusRing": {
+        "value": "#5F5DFE",
+        "customProperty": "--ring-color-ondark-focused",
+        "sample": "login.auth.submit.keyboardFocus shadow"
+      }
+    },
+    "mobileCanvas": {
+      "value": "#0E0E11",
+      "sample": "390x844 discovery.page.body"
+    },
+    "typography": {
+      "display": {
+        "computedFamily": "ClashDisplay, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "renderedFonts": [
+          {
+            "familyName": "Clash Display Semibold",
+            "postScriptName": "ClashDisplay-Semibold",
+            "isCustomFont": true,
+            "glyphCount": 5
+          }
+        ]
+      },
+      "body": {
+        "computedFamily": "\"Suisse Intl\", ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+        "renderedSample": [
+          {
+            "familyName": "",
+            "postScriptName": "Font",
+            "isCustomFont": true,
+            "glyphCount": 13
+          }
+        ],
+        "fontSetEntries": [
+          {
+            "family": "Suisse Intl",
+            "weight": "400",
+            "style": "normal",
+            "status": "loaded"
+          },
+          {
+            "family": "Suisse Intl",
+            "weight": "500",
+            "style": "normal",
+            "status": "loaded"
+          },
+          {
+            "family": "Suisse Intl",
+            "weight": "600",
+            "style": "normal",
+            "status": "loaded"
+          }
+        ],
+        "limit": "Custom face is active; Chromium exposed an unnamed family and generic PostScript label Font for this sample."
+      },
+      "scale": {
+        "discoveryDesktop": {
+          "fontFamily": "ClashDisplay, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+          "fontSize": "48px",
+          "fontWeight": "600",
+          "lineHeight": "52.8px",
+          "letterSpacing": "1.2px"
+        },
+        "authDesktop": {
+          "fontFamily": "ClashDisplay, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+          "fontSize": "32px",
+          "fontWeight": "600",
+          "lineHeight": "40px",
+          "letterSpacing": "0.8px"
+        },
+        "authMobile": {
+          "fontFamily": "ClashDisplay, ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+          "fontSize": "20px",
+          "fontWeight": "600",
+          "lineHeight": "27.5px",
+          "letterSpacing": "0.5px"
+        },
+        "controls": {
+          "fontFamily": "\"Suisse Intl\", ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "lineHeight": "24px",
+          "letterSpacing": "normal"
+        },
+        "button": {
+          "fontFamily": "\"Suisse Intl\", ui-sans-serif, system-ui, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Noto Color Emoji\"",
+          "fontSize": "14px",
+          "fontWeight": "600",
+          "lineHeight": "20px",
+          "letterSpacing": "normal"
+        }
+      }
+    },
+    "geometry": {
+      "navItem": {
+        "x": 16,
+        "y": 84,
+        "width": 224,
+        "height": 48
+      },
+      "navItemRadius": "8px",
+      "navIcon": {
+        "rect": {
+          "x": 28,
+          "y": 96,
+          "width": 24,
+          "height": 24
+        },
+        "color": "rgb(255, 255, 255)",
+        "fill": "none",
+        "stroke": "rgb(255, 255, 255)",
+        "strokeWidth": "2px",
+        "dataPrefix": null,
+        "dataIcon": null,
+        "libraryClassNames": []
+      },
+      "authPanel": {
+        "x": 240,
+        "y": 188,
+        "width": 960,
+        "height": 596
+      },
+      "authRadius": "12px",
+      "field": {
+        "x": 760,
+        "y": 477.5,
+        "width": 399,
+        "height": 46
+      },
+      "fieldRadius": "8px",
+      "search": {
+        "x": 440,
+        "y": 17,
+        "width": 560,
+        "height": 46
+      },
+      "cart": {
+        "x": 80,
+        "y": 16,
+        "width": 560,
+        "height": 868
+      },
+      "cartRadius": "12px",
+      "compactNav": {
+        "x": 0,
+        "y": 780,
+        "width": 390,
+        "height": 64
+      }
+    },
+    "authProviders": [
+      {
+        "name": "Google",
+        "background": "#FFFFFF",
+        "width": 48,
+        "height": 48,
+        "radius": "8px"
+      },
+      {
+        "name": "Discord",
+        "background": "#7289DA",
+        "width": 48,
+        "height": 48,
+        "radius": "8px"
+      },
+      {
+        "name": "Twitch",
+        "background": "#B07BFF",
+        "width": 48,
+        "height": 48,
+        "radius": "8px"
+      },
+      {
+        "name": "Whop",
+        "background": "#FA4616",
+        "width": 48,
+        "height": 48,
+        "radius": "8px"
+      },
+      {
+        "name": "Facebook",
+        "background": "#1976D2",
+        "width": 48,
+        "height": 48,
+        "radius": "8px"
+      },
+      {
+        "name": "Apple",
+        "background": "#000000",
+        "width": 48,
+        "height": 48,
+        "radius": "8px"
+      }
+    ],
+    "transitions": {
+      "navigation": {
+        "property": "color, background-color, border-color, outline-color, text-decoration-color, fill, stroke",
+        "duration": "0.15s",
+        "easing": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "delay": "0s"
+      },
+      "field": {
+        "property": "color, background-color, box-shadow",
+        "duration": "0.15s",
+        "easing": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "delay": "0s"
+      },
+      "primaryButton": {
+        "property": "all",
+        "duration": "0.2s",
+        "easing": "cubic-bezier(0.76, 0, 0.24, 1)",
+        "delay": "0s"
+      },
+      "cartDrawer": {
+        "property": "transform",
+        "duration": "0.5s",
+        "easing": "cubic-bezier(0.32, 0.72, 0, 1)",
+        "delay": "0s"
+      }
+    },
+    "breakpoints": {
+      "discoveryRail": {
+        "expandedAtAndAbovePx": 1024,
+        "compactAtAndBelowPx": 1023
+      },
+      "discoveryHeadline": {
+        "boundariesSampledPx": [
+          640,
+          1024
+        ],
+        "fontSizesPx": [
+          24,
+          40,
+          48
+        ]
+      },
+      "loginSplit": {
+        "splitAtAndAbovePx": 1280,
+        "stackAtAndBelowPx": 1279
+      },
+      "loginCanvas": {
+        "bedrockAtAndAbovePx": 1024,
+        "panelAtAndBelowPx": 1023
+      }
+    }
+  },
+  "documented": {
+    "typography": {
+      "scope": "Marketing",
+      "display": "Clash Display Medium and Semibold",
+      "body": "Suisse Int’l through Semibold",
+      "alternative": "Inter",
+      "source": "https://reasonable-moose-gold.supernova-docs.io/latest/brand/typography-nb8I77wT"
+    },
+    "color": {
+      "scope": "Marketing",
+      "primary": "Warm Gold",
+      "neutrals": [
+        "Rich Black",
+        "Pure White"
+      ],
+      "support": [
+        "Emerald",
+        "Neon",
+        "Bubblegum",
+        "Red"
+      ],
+      "source": "https://reasonable-moose-gold.supernova-docs.io/latest/brand/color-vhsbS03A"
+    },
+    "icons": {
+      "family": "Font Awesome Classic Regular/Solid",
+      "source": "https://reasonable-moose-gold.supernova-docs.io/latest/brand/icons-U6YDgBEl"
+    },
+    "visualLanguage": {
+      "principles": [
+        "Rounded cards",
+        "Consistent type",
+        "Game-inspired forms and progress motifs",
+        "Illustration can overlap the frame"
+      ],
+      "source": "https://reasonable-moose-gold.supernova-docs.io/latest/brand/visual-language-8Lof4Lgg"
+    }
+  },
+  "estimated": {
+    "source": "User-supplied screenshot analysis",
+    "values": [
+      {
+        "role": "canvas",
+        "value": "#07070A",
+        "verification": "corroborated for desktop"
+      },
+      {
+        "role": "mainPanel",
+        "value": "#0E0E11",
+        "verification": "corroborated"
+      },
+      {
+        "role": "controlSurface",
+        "value": "#1E1E27",
+        "verification": "corroborated"
+      },
+      {
+        "role": "selectedSurface",
+        "value": "#282834",
+        "verification": "corroborated"
+      },
+      {
+        "role": "primaryText",
+        "value": "#FFFFFF",
+        "verification": "corroborated"
+      },
+      {
+        "role": "secondaryText",
+        "value": "#C0C0D1",
+        "verification": "corroborated"
+      },
+      {
+        "role": "placeholderText",
+        "value": "#9494A8",
+        "verification": "corroborated"
+      },
+      {
+        "role": "primaryYellow",
+        "value": "#FCD23E",
+        "verification": "corroborated"
+      },
+      {
+        "role": "disabledSurface",
+        "value": "#4C4C5C",
+        "verification": "unverified as a disabled fill; live CSS exposes it as a border value and live disabled review filters use #1E1E27"
+      }
+    ]
+  },
+  "pathToProRequestedProviders": [
+    "Google",
+    "Discord",
+    "Twitter/X",
+    "Twitch"
+  ]
+}

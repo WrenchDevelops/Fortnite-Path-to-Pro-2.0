@@ -1,0 +1,25 @@
+# Stripe controlled cutover
+
+Status: **not ready to activate**. The implementation and mock tests are local. No live Stripe objects, Firebase records or deployed rules have been changed. Test credentials and a verified reconciliation are still required; payment, claim and recovery flags default to false.
+
+The new webhook is `/api/stripe/v2/webhook`. Its signature and mode are verified, event markers are transactional, and current Stripe state is used for subscription updates and one-time refunds. Partial or unmatched refunds and risk events are queued for review. The locally implemented claim flow requires a verified Firebase email and independently verifies Stripe Checkout evidence. Direct client access to legacy unclaimed purchase records is denied in the local rules. Trio invitations require acceptance by three accounts; leaving a locked trio removes shared access without removing personal purchases. Confirmed manual grants now unlock courses until their optional expiry.
+
+## Reconciliation
+
+The read-only comparison covered 457 payment documents. Twenty-six are manual grants and remain untouched. Exact Stripe references were found for 417 of the other records; 14 had no match among the references checked. All 317 documents with subscription references matched one of 213 Stripe subscriptions. Only 60 non-manual documents had a matching UID in Stripe metadata; metadata alone does not prove ownership. Some records share subscriptions across accounts. A PaymentIntent match alone does not establish that a payment was not refunded or disputed.
+
+**The 457 records have not been reconciled or changed.** `payment-reconciliation-report.local` is an ignored, sensitive, per-record evidence list from the read-only comparison; it is not an approved migration plan and does not verify ownership or refunds. Run `scripts/reconcile-payments.mjs` with a restricted `STRIPE_RECONCILIATION_READ_KEY`, Firebase Admin credentials and the intended project to generate a fresh read-only classification. `--report <outside-repository-path>` writes a sensitive per-record report and fails if the file exists. The script never applies changes. Verify customer ownership and resolve duplicate, shared, refunded, failed and ambiguous records individually; preserve manual grants and unrelated purchases. Do not match accounts solely by an unverified email.
+
+## Remaining activation gates
+
+1. Complete Stripe-backed reconciliation and obtain approval for a concrete, reviewed production migration plan and any writes. Verify the legacy writer, purchase claims, deployed rules and shared subscriptions. Automatic historical backfill and updates to legacy records on cancellation or refund are not implemented.
+2. Configure a Stripe sandbox and test Checkout, asynchronous payments, portal changes, recurring invoices, failures, cancellations, partial/full refunds, disputes, duplicate and concurrent events, claim conflicts and customer ownership. Map current price IDs with `STRIPE_PRICE_MAP`; map reviewed historical prices with `STRIPE_LEGACY_PRICE_MAP` as price ID to `{ "key": "advanced:yearly", "amount": 40000 }`. Configure the $10/month Premium price and a product-scoped, once-only 10% coupon. Sandbox and live IDs and secrets differ.
+3. Decide the payment-failure grace period and subscription refund/dispute policy. The current implementation treats `past_due` as expired and queues partial/unmatched refunds, disputes and fraud warnings for review. It does not revoke subscription access merely because an invoice was refunded. Same-second concurrent event handling and recovery for already-processed review items need further hardening.
+4. Preserve the old application’s `/api/stripe/webhook` route during migration. A separate v2 path does not by itself preserve the old endpoint if the old application is replaced at the same hostname. Coordinate routing and writer ownership before retiring the old handler.
+5. Complete authenticated UI verification at the requested sizes with cart, chat and notification drawers; run all tests and the build. Configure portal, webhook event selection, monitoring, tax settings and registrations. Stripe Tax is not enabled by this code.
+
+## Cutover and rollback
+
+After the gates and explicit approval: back up production records and deployed rules; export the reviewed reconciliation and exception list; deploy with all payment flags off; preserve the old webhook route; merge and test rules and claims; configure the v2 endpoint and signing secret; verify delivery without charging customers; enable the new writer for an approved small cohort; compare entitlements and delivery; then gradually enable Checkout. Record versions, settings and event IDs.
+
+If discrepancies appear, disable new Checkout and claim flags, preserve the old webhook route, and stop the v2 writer. Restore the previous application/routing and merged rules if necessary. Do not delete new payment records or manual grants. Restore data only from the approved backup and reconcile events received during rollback; never cancel or refund Stripe subscriptions as a rollback shortcut.

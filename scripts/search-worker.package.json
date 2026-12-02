@@ -1,0 +1,10 @@
+{
+  "name": "fp2p-search-indexing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
+    "firebase-admin": "^13.10.0"
+  }
+}

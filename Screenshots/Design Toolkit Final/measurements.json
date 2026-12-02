@@ -1,0 +1,641 @@
+{
+  "viewports": {
+    "1920x1080": {
+      "routes": {
+        "overview": {
+          "available": 1920,
+          "scroll": 1920,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "overview-1920x1080.png"
+        },
+        "colors": {
+          "available": 1920,
+          "scroll": 1920,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "colors-1920x1080.png"
+        },
+        "typography": {
+          "available": 1920,
+          "scroll": 1920,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "typography-1920x1080.png"
+        },
+        "icons": {
+          "available": 1920,
+          "scroll": 1920,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "icons-1920x1080.png"
+        },
+        "geometry": {
+          "available": 1920,
+          "scroll": 1920,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "geometry-1920x1080.png"
+        },
+        "buttons": {
+          "available": 1920,
+          "scroll": 1920,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "buttons-1920x1080.png"
+        },
+        "form-controls": {
+          "available": 1920,
+          "scroll": 1920,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "form-controls-1920x1080.png"
+        },
+        "card-and-badge": {
+          "available": 1920,
+          "scroll": 1920,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "card-and-badge-1920x1080.png"
+        },
+        "containers": {
+          "available": 1920,
+          "scroll": 1920,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "containers-1920x1080.png"
+        },
+        "navigation": {
+          "available": 1920,
+          "scroll": 1920,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "navigation-1920x1080.png"
+        }
+      },
+      "states": {
+        "navigation": {
+          "bar": {
+            "x": 0,
+            "y": 0,
+            "width": 256,
+            "height": 1080
+          },
+          "item": {
+            "x": 16,
+            "y": 84,
+            "width": 224,
+            "height": 48
+          },
+          "selected": {
+            "backgroundColor": "rgb(40, 40, 52)",
+            "color": "rgb(255, 255, 255)",
+            "fontSize": "16px",
+            "fontWeight": "600",
+            "borderRadius": "8px",
+            "transitionDuration": "0.15s, 0.15s",
+            "transitionTimingFunction": "cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1)"
+          },
+          "icon": {
+            "x": 28,
+            "y": 96,
+            "width": 24,
+            "height": 24
+          },
+          "stroke": {
+            "strokeWidth": "2px"
+          }
+        },
+        "primary": {
+          "geometry": {
+            "x": 1339.0625,
+            "y": 248.796875,
+            "width": 157.84375,
+            "height": 48
+          },
+          "base": {
+            "backgroundColor": "rgb(252, 210, 62)",
+            "color": "rgb(14, 14, 17)",
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "borderRadius": "8px",
+            "transitionDuration": "0.2s, 0.2s, 0.2s",
+            "transitionTimingFunction": "cubic-bezier(0.76, 0, 0.24, 1), cubic-bezier(0.76, 0, 0.24, 1), cubic-bezier(0.76, 0, 0.24, 1)"
+          },
+          "hover": {
+            "backgroundColor": "rgb(253, 228, 139)"
+          }
+        },
+        "field": {
+          "box": {
+            "x": 536,
+            "y": 350.796875,
+            "width": 532,
+            "height": 46
+          },
+          "base": {
+            "backgroundColor": "rgb(30, 30, 39)",
+            "borderRadius": "8px",
+            "paddingLeft": "16px",
+            "borderTopColor": "rgb(107, 106, 125)",
+            "fontSize": "16px",
+            "lineHeight": "24px",
+            "transitionDuration": "0.15s, 0.15s, 0.15s",
+            "transitionTimingFunction": "cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1)"
+          },
+          "focus": {
+            "outlineColor": "rgb(95, 93, 254)",
+            "outlineWidth": "2px",
+            "borderTopColor": "rgb(95, 93, 254)",
+            "boxShadow": "color(srgb 0.372549 0.364706 0.996078 / 0.5) 0px 0px 0px 3px, rgba(23, 43, 77, 0.08) 0px 3px 2px 0px, rgba(23, 43, 77, 0.04) 0px 0px 2px 0px"
+          }
+        },
+        "axeViolations": [],
+        "containers": {
+          "login": {
+            "x": 536,
+            "y": -677.203125,
+            "width": 960,
+            "height": 537
+          },
+          "shopping": {
+            "x": 536,
+            "y": 544.703125,
+            "width": 560,
+            "height": 589
+          },
+          "providers": [
+            "Google",
+            "Discord",
+            "X",
+            "Twitch"
+          ],
+          "loginColumns": "479px 479px"
+        }
+      }
+    },
+    "1440x900": {
+      "routes": {
+        "overview": {
+          "available": 1440,
+          "scroll": 1440,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "overview-1440x900.png"
+        },
+        "colors": {
+          "available": 1440,
+          "scroll": 1440,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "colors-1440x900.png"
+        },
+        "typography": {
+          "available": 1440,
+          "scroll": 1440,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "typography-1440x900.png"
+        },
+        "icons": {
+          "available": 1440,
+          "scroll": 1440,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "icons-1440x900.png"
+        },
+        "geometry": {
+          "available": 1440,
+          "scroll": 1440,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "geometry-1440x900.png"
+        },
+        "buttons": {
+          "available": 1440,
+          "scroll": 1440,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "buttons-1440x900.png"
+        },
+        "form-controls": {
+          "available": 1440,
+          "scroll": 1440,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "form-controls-1440x900.png"
+        },
+        "card-and-badge": {
+          "available": 1440,
+          "scroll": 1440,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "card-and-badge-1440x900.png"
+        },
+        "containers": {
+          "available": 1440,
+          "scroll": 1440,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "containers-1440x900.png"
+        },
+        "navigation": {
+          "available": 1440,
+          "scroll": 1440,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "navigation-1440x900.png"
+        }
+      },
+      "states": {
+        "navigation": {
+          "bar": {
+            "x": 0,
+            "y": 0,
+            "width": 256,
+            "height": 900
+          },
+          "item": {
+            "x": 16,
+            "y": 84,
+            "width": 224,
+            "height": 48
+          },
+          "selected": {
+            "backgroundColor": "rgb(40, 40, 52)",
+            "color": "rgb(255, 255, 255)",
+            "fontSize": "16px",
+            "fontWeight": "600",
+            "borderRadius": "8px",
+            "transitionDuration": "0.15s, 0.15s",
+            "transitionTimingFunction": "cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1)"
+          },
+          "icon": {
+            "x": 28,
+            "y": 96,
+            "width": 24,
+            "height": 24
+          },
+          "stroke": {
+            "strokeWidth": "2px"
+          }
+        },
+        "primary": {
+          "geometry": {
+            "x": 1095,
+            "y": 248.796875,
+            "width": 157.84375,
+            "height": 48
+          },
+          "base": {
+            "backgroundColor": "rgb(252, 210, 62)",
+            "color": "rgb(14, 14, 17)",
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "borderRadius": "8px",
+            "transitionDuration": "0.2s, 0.2s, 0.2s",
+            "transitionTimingFunction": "cubic-bezier(0.76, 0, 0.24, 1), cubic-bezier(0.76, 0, 0.24, 1), cubic-bezier(0.76, 0, 0.24, 1)"
+          },
+          "hover": {
+            "backgroundColor": "rgb(253, 228, 139)"
+          }
+        },
+        "field": {
+          "box": {
+            "x": 305,
+            "y": 350.796875,
+            "width": 523,
+            "height": 46
+          },
+          "base": {
+            "backgroundColor": "rgb(30, 30, 39)",
+            "borderRadius": "8px",
+            "paddingLeft": "16px",
+            "borderTopColor": "rgb(107, 106, 125)",
+            "fontSize": "16px",
+            "lineHeight": "24px",
+            "transitionDuration": "0.15s, 0.15s, 0.15s",
+            "transitionTimingFunction": "cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1)"
+          },
+          "focus": {
+            "outlineColor": "rgb(95, 93, 254)",
+            "outlineWidth": "2px",
+            "borderTopColor": "rgb(95, 93, 254)",
+            "boxShadow": "color(srgb 0.372549 0.364706 0.996078 / 0.5) 0px 0px 0px 3px, rgba(23, 43, 77, 0.08) 0px 3px 2px 0px, rgba(23, 43, 77, 0.04) 0px 0px 2px 0px"
+          }
+        },
+        "axeViolations": [],
+        "containers": {
+          "login": {
+            "x": 305,
+            "y": -767.203125,
+            "width": 960,
+            "height": 537
+          },
+          "shopping": {
+            "x": 305,
+            "y": 454.703125,
+            "width": 560,
+            "height": 589
+          },
+          "providers": [
+            "Google",
+            "Discord",
+            "X",
+            "Twitch"
+          ],
+          "loginColumns": "479px 479px"
+        }
+      }
+    },
+    "390x844": {
+      "routes": {
+        "overview": {
+          "available": 390,
+          "scroll": 390,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "overview-390x844.png"
+        },
+        "colors": {
+          "available": 390,
+          "scroll": 390,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "colors-390x844.png"
+        },
+        "typography": {
+          "available": 390,
+          "scroll": 390,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "typography-390x844.png"
+        },
+        "icons": {
+          "available": 390,
+          "scroll": 390,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "icons-390x844.png"
+        },
+        "geometry": {
+          "available": 390,
+          "scroll": 390,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "geometry-390x844.png"
+        },
+        "buttons": {
+          "available": 390,
+          "scroll": 390,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "buttons-390x844.png"
+        },
+        "form-controls": {
+          "available": 390,
+          "scroll": 390,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "form-controls-390x844.png"
+        },
+        "card-and-badge": {
+          "available": 390,
+          "scroll": 390,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "card-and-badge-390x844.png"
+        },
+        "containers": {
+          "available": 390,
+          "scroll": 390,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "containers-390x844.png"
+        },
+        "navigation": {
+          "available": 390,
+          "scroll": 390,
+          "fonts": [
+            "Inter Variable",
+            "Sora Variable"
+          ],
+          "screen": "navigation-390x844.png"
+        }
+      },
+      "states": {
+        "navigation": {
+          "bar": {
+            "x": 0,
+            "y": 780,
+            "width": 390,
+            "height": 64
+          },
+          "item": {
+            "x": 35.25,
+            "y": 788.5,
+            "width": 48,
+            "height": 48
+          },
+          "selected": {
+            "backgroundColor": "rgb(40, 40, 52)",
+            "color": "rgb(255, 255, 255)",
+            "fontSize": "16px",
+            "fontWeight": "600",
+            "borderRadius": "8px",
+            "transitionDuration": "0.15s, 0.15s",
+            "transitionTimingFunction": "cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1)"
+          },
+          "icon": {
+            "x": 47.25,
+            "y": 800.5,
+            "width": 24,
+            "height": 24
+          },
+          "stroke": {
+            "strokeWidth": "2px"
+          }
+        },
+        "primary": {
+          "geometry": {
+            "x": 104,
+            "y": 342,
+            "width": 157.84375,
+            "height": 48
+          },
+          "base": {
+            "backgroundColor": "rgb(252, 210, 62)",
+            "color": "rgb(14, 14, 17)",
+            "fontSize": "14px",
+            "fontWeight": "600",
+            "borderRadius": "8px",
+            "transitionDuration": "0.2s, 0.2s, 0.2s",
+            "transitionTimingFunction": "cubic-bezier(0.76, 0, 0.24, 1), cubic-bezier(0.76, 0, 0.24, 1), cubic-bezier(0.76, 0, 0.24, 1)"
+          }
+        },
+        "field": {
+          "box": {
+            "x": 16,
+            "y": 313,
+            "width": 358,
+            "height": 46
+          },
+          "base": {
+            "backgroundColor": "rgb(30, 30, 39)",
+            "borderRadius": "8px",
+            "paddingLeft": "16px",
+            "borderTopColor": "rgb(107, 106, 125)",
+            "fontSize": "16px",
+            "lineHeight": "24px",
+            "transitionDuration": "0.15s, 0.15s, 0.15s",
+            "transitionTimingFunction": "cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1), cubic-bezier(0.4, 0, 0.2, 1)"
+          },
+          "focus": {
+            "outlineColor": "rgb(95, 93, 254)",
+            "outlineWidth": "2px",
+            "borderTopColor": "rgb(95, 93, 254)",
+            "boxShadow": "color(srgb 0.372549 0.364706 0.996078 / 0.5) 0px 0px 0px 3px, rgba(23, 43, 77, 0.08) 0px 3px 2px 0px, rgba(23, 43, 77, 0.04) 0px 0px 2px 0px"
+          }
+        },
+        "axeViolations": [],
+        "containers": {
+          "login": {
+            "x": 16,
+            "y": -1178,
+            "width": 358,
+            "height": 773
+          },
+          "shopping": {
+            "x": 16,
+            "y": 350.625,
+            "width": 358,
+            "height": 614
+          },
+          "providers": [
+            "Google",
+            "Discord",
+            "X",
+            "Twitch"
+          ],
+          "loginColumns": "356px"
+        }
+      }
+    }
+  },
+  "comparisonFiles": [
+    "compare-navigation-390x844.png",
+    "compare-login-390x844.png",
+    "compare-shopping-390x844.png",
+    "compare-navigation-1920x1080.png",
+    "compare-navigation-1440x900.png",
+    "compare-login-1920x1080.png",
+    "compare-login-1440x900.png",
+    "compare-shopping-1920x1080.png",
+    "compare-shopping-1440x900.png"
+  ],
+  "keyboardAndBreakpoints": {
+    "390": {
+      "sidebar": "none",
+      "bottom": "flex",
+      "columns": "356px",
+      "heading": "24px"
+    },
+    "639": {
+      "sidebar": "none",
+      "bottom": "flex",
+      "columns": "398px",
+      "heading": "24px"
+    },
+    "640": {
+      "sidebar": "none",
+      "bottom": "flex",
+      "columns": "398px",
+      "heading": "40px"
+    },
+    "1023": {
+      "sidebar": "none",
+      "bottom": "flex",
+      "columns": "398px",
+      "heading": "40px"
+    },
+    "1024": {
+      "sidebar": "flex",
+      "bottom": "none",
+      "columns": "398px",
+      "heading": "48px"
+    },
+    "1279": {
+      "sidebar": "flex",
+      "bottom": "none",
+      "columns": "398px",
+      "heading": "48px"
+    },
+    "1280": {
+      "sidebar": "flex",
+      "bottom": "none",
+      "columns": "457.203px 457.203px",
+      "heading": "48px"
+    },
+    "reducedMotionAndForcedColors": "Verified"
+  },
+  "errors": [],
+  "chromium": "159.0.8154.6"
+}
