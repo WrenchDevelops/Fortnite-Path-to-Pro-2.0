@@ -20,29 +20,29 @@ export function MasterclassPage({ course }: { course: CoursePage }) {
       <CatalogBreadcrumbPageLabel label={course.title} />
       <article className="mc">
         <div className="mc-main">
-        <div className="mc-trailer">
+        {course.slug !== 'coaching' && <div className="mc-trailer">
           <iframe
             title={`${course.title} trailer`}
             src={`https://www.youtube-nocookie.com/embed/${course.trailerId}?rel=0`}
             allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
             allowFullScreen
           />
-        </div>
+        </div>}
         <header className="mc-intro">
           <div className="mc-meta">
             <span className="mc-game">Fortnite</span>
           </div>
-          <h1>{course.title}</h1>
+          <h1>{course.slug === 'coaching' ? 'Coaching with Deckzee' : course.title}</h1>
           <p className="mc-creator"><span className="mc-creator__marks" aria-hidden="true">{marks.length > 0 ? marks.map(mark => <span className={`mc-creator__mark${mark.name === 'MariusCow' ? ' mc-creator__mark--portrait' : ''}`} key={mark.name}><img src={mark.src} alt="" /></span>) : <span className="mc-creator__mark">{initials}</span>}</span><span>Created by <strong>{course.creator}</strong></span></p>
         </header>
         <div className="mc-story">
-          {description.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+          {course.slug === 'coaching' ? <p>Choose a focused 1:1 session or ongoing seasonal coaching to work on your Fortnite game.</p> : description.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
           {(course.publishedAt || course.updatedAt) && <dl className="mc-dates">
             {course.publishedAt && <div><dt>Published</dt><dd>{courseDate(course.publishedAt)}</dd></div>}
             {course.updatedAt && <div><dt>Last updated</dt><dd>{courseDate(course.updatedAt)}</dd></div>}
           </dl>}
         </div>
-        <Curriculum slug={course.slug} modules={course.modules} videoCount={course.videoCount} resourceCount={course.resourceCount} durationLabel={course.durationLabel} />
+        {course.slug !== 'coaching' && <Curriculum slug={course.slug} modules={course.modules} videoCount={course.videoCount} resourceCount={course.resourceCount} durationLabel={course.durationLabel} />}
         </div>
         <MasterclassRail>
           <PurchasePanel course={course} />

@@ -6,7 +6,7 @@ import { getFirebaseAdminApp } from '../../firebase-admin';
 import { usernameError, type LocalProfile } from '../../profile/local-profile';
 import { canonicalRegion, regions, roles, skills } from '../../profile/options';
 import { trioFinderReady } from '../../profile/trio-readiness';
-import { publicAvatarUrl } from '../../sharing/public-profile';
+import { publicAvatarFromData } from '../../sharing/public-profile';
 import { interpretPlayerQuery, playerMatches, type InterpretedPlayerQuery } from '../interpret';
 import { playerSearchFields, type PlayerSearchFields } from '../player-index';
 import { regionLabel } from '../player-terms';
@@ -122,7 +122,7 @@ function rowFrom(doc: QueryDocumentSnapshot, viewer: Viewer): Row | null {
     searchHidden: data.searchHidden === true,
   });
   if (!fields.searchPublic) return null;
-  const avatar = publicAvatarUrl(data.avatar, doc.id);
+  const avatar = publicAvatarFromData(data, doc.id);
   return {
     id: doc.id,
     data,

@@ -385,6 +385,37 @@ export function activeCueIndex(cues: TranscriptCue[], time: number) {
   return index;
 }
 
+export type TranscriptParagraph = TranscriptCue & { cueIndexes: number[] };
+
+/** Merge short caption fragments into readable transcript paragraphs without losing seekable starts. */
+export function groupTranscriptCues(cues: TranscriptCue[]): TranscriptParagraph[] {
+  const groups: TranscriptParagraph[] = [];
+  let current: TranscriptParagraph | null = null;
+  for (const [index, cue] of cues.entries()) {
+    const previous = current?.cueIndexes.at(-1) != null ? cues[current.cueIndexes.at(-1) as number] : null;
+    const gap = previous ? cue.start - previous.end : 0;
+    const shouldBreak = Boolean(current && (
+      gap > 2.2 ||
+      current.text.length >= 220 ||
+      current.cueIndexes.length >= 4 ||
+      /[.!?]["'’)]?$/.test(current.text)
+    ));
+    if (shouldBreak) {
+      groups.push(current as TranscriptParagraph);
+      current = null;
+    }
+    if (!current) {
+      current = { ...cue, cueIndexes: [index] };
+      continue;
+    }
+    current.end = cue.end;
+    current.text = `${current.text.replace(/[\s—-]+$/, '')} ${cue.text.trim()}`.replace(/\s+/g, ' ').trim();
+    current.cueIndexes.push(index);
+  }
+  if (current) groups.push(current);
+  return groups;
+}
+
 export function cuesToVtt(cues: TranscriptCue[]) {
   const stamp = (value: number) => {
     const ms = Math.max(0, Math.round(value * 1000));

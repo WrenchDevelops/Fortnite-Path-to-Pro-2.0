@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import bag from '../../assets/checkout-bag.png';
+import { siteAsset } from '../../lib/site-assets';
 import { addCartLine, lineFromCourse } from '../../lib/cart/store';
 import type { CoursePage } from '../../lib/masterclass-catalog';
 import './checkout-handoff.css';
@@ -55,7 +55,7 @@ export function CheckoutHandoff() {
     <div className="checkout-handoff">
       <div className="checkout-handoff__stage" role="status" aria-live="polite">
         <div className="checkout-handoff__character">
-          <Image className="checkout-handoff__art" src={bag} alt="" priority />
+        <Image className="checkout-handoff__art" src={siteAsset('/assets/checkout-bag.png')} alt="" width={1024} height={935} priority />
         </div>
         <h2 className="checkout-handoff__title" ref={heading} tabIndex={-1}>You’re heading to checkout.</h2>
         <p className="checkout-handoff__support">Getting everything ready for you...</p>

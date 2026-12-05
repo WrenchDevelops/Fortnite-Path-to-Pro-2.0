@@ -25,3 +25,17 @@ export async function chatStatus(username: string) {
   if (!response.ok) throw new Error(result.error || 'Could not check chat status.');
   return result;
 }
+
+export type BlockedAccount = {
+  username: string;
+  displayName: string;
+  avatar: string;
+  blockedAt: number | null;
+};
+
+export async function blockedAccounts() {
+  const response = await fetch('/api/chat/blocked', { headers: await accountAuthHeaders(), cache: 'no-store' });
+  const result = await response.json() as { error?: string; accounts?: BlockedAccount[] };
+  if (!response.ok) throw new Error(result.error || 'Could not load blocked accounts.');
+  return result.accounts || [];
+}

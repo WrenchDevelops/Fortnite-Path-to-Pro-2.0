@@ -3,7 +3,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getFirebaseAdminApp } from '../firebase-admin';
 import { usernameError } from '../profile/local-profile';
 import { countryName } from '../profile/country';
-import { canonicalRegion, regions, roles, skills, platforms, inputs, playstyles, pingLabels, languages, playtimeLabels, powerRankingUpdatedAtIso } from '../profile/options';
+import { canonicalRegion, regions, roles, skills, platforms, inputs, playstyles, pingLabels, languages, playtimeLabels, powerRankingUpdatedAtIso, sanitizeOtherLanguages } from '../profile/options';
 import { fortniteTrackerUrl } from '../profile/banner';
 import { profileLink, MAX_PROFILE_LINKS } from '../profile/links';
 
@@ -19,6 +19,18 @@ export function publicAvatarUrl(value: unknown, accountId: string) {
     const extension = url.pathname.split('.').pop();
     if (url.href.length <= 1024 && url.protocol === 'https:' && url.origin === base.origin && url.pathname === `/profiles/${accountId}/avatar.${extension}` && /\.(png|jpg|webp)$/.test(url.pathname)) return url.href;
   } catch { /* An absent or invalid avatar uses the default. */ }
+  return '';
+}
+
+/** Resolve the same public avatar from either uploaded storage or a migrated Discord profile. */
+export function publicAvatarFromData(data: Record<string, unknown>, accountId: string) {
+  const uploaded = publicAvatarUrl(data.avatar, accountId);
+  if (uploaded) return uploaded;
+  const discordId = typeof data.discordId === 'string' ? data.discordId.trim() : '';
+  const discordHash = typeof data.discordAvatar === 'string' ? data.discordAvatar.trim() : '';
+  if (/^\d{5,22}$/.test(discordId) && /^(?:a_)?[a-f0-9]{32}$/.test(discordHash)) {
+    return `https://cdn.discordapp.com/avatars/${discordId}/${discordHash}.png`;
+  }
   return '';
 }
 
@@ -64,7 +76,7 @@ export async function publicProfile(username: string): Promise<PublicProfile | n
   const choices = (value: unknown, allowed: readonly string[]) => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string' && allowed.includes(item)).slice(0, 10) : [];
   const powerRanking = text(data.powerRanking, 80);
   const powerRankingUpdatedAt = powerRanking ? powerRankingUpdatedAtIso(data.powerRankingUpdatedAt) : '';
-  return { username: data.username, displayName: text(data.displayName, 40) || data.username, avatar: publicAvatarUrl(data.avatar, doc.id), country: countryName(data.country) ? text(data.country, 2) : '', region: choice(canonicalRegion(data.region), regions), mainRole: choice(data.mainRole, roles), strongSuit: choice(data.strongSuit, skills), secondaryRoles: choices(data.secondaryRoles, roles), platform: choice(data.platform, platforms), input: choice(data.input, inputs), playstyle: choice(data.playstyle, playstyles), ping: choice(data.ping, pingLabels), preferredLanguage: choice(data.preferredLanguage, languages), otherLanguages: choices(data.otherLanguages, languages), playtime: choice(data.playtime, playtimeLabels), powerRanking, ...(powerRankingUpdatedAt ? { powerRankingUpdatedAt } : {}), competitiveEarnings: text(data.competitiveEarnings, 80), about: text(data.about, 500), banner: publicBannerUrl(data.banner, doc.id) || profileLink(data.banner) || '', trackerUrl: fortniteTrackerUrl(data.trackerUrl) || '', links: Array.isArray(data.links) ? data.links.map(profileLink).filter((link): link is string => !!link).slice(0, MAX_PROFILE_LINKS) : [], ...(typeof data.lookingForTrio === 'boolean' ? { lookingForTrio: data.lookingForTrio } : {}) };
+  return { username: data.username, displayName: text(data.displayName, 40) || data.username, avatar: publicAvatarFromData(data, doc.id), country: countryName(data.country) ? text(data.country, 2) : '', region: choice(canonicalRegion(data.region), regions), mainRole: choice(data.mainRole, roles), strongSuit: choice(data.strongSuit, skills), secondaryRoles: choices(data.secondaryRoles, roles), platform: choice(data.platform, platforms), input: choice(data.input, inputs), playstyle: choice(data.playstyle, playstyles), ping: choice(data.ping, pingLabels), preferredLanguage: choice(data.preferredLanguage, languages), otherLanguages: sanitizeOtherLanguages(data.otherLanguages, choice(data.preferredLanguage, languages)), playtime: choice(data.playtime, playtimeLabels), powerRanking, ...(powerRankingUpdatedAt ? { powerRankingUpdatedAt } : {}), competitiveEarnings: text(data.competitiveEarnings, 80), about: text(data.about, 500), banner: publicBannerUrl(data.banner, doc.id) || profileLink(data.banner) || '', trackerUrl: fortniteTrackerUrl(data.trackerUrl) || '', links: Array.isArray(data.links) ? data.links.map(profileLink).filter((link): link is string => !!link).slice(0, MAX_PROFILE_LINKS) : [], ...(typeof data.lookingForTrio === 'boolean' ? { lookingForTrio: data.lookingForTrio } : {}) };
 }
 
 export const publicOrigin = 'https://path-to-pro-six.vercel.app';

@@ -10,6 +10,7 @@ export function useAccountSession() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<LocalProfile | null>(null);
   const [ready, setReady] = useState(false);
+  const [profileReady, setProfileReady] = useState(false);
 
   useEffect(() => {
     const update = () => setProfile(readProfile());
@@ -22,15 +23,21 @@ export function useAccountSession() {
         setUser(next);
         if (!next) {
           setReady(true);
+          setProfileReady(true);
           return;
         }
+        // Auth and the cached profile can paint immediately. The server refresh
+        // continues in the background so the shell never waits on the network.
+        setReady(true);
+        setProfileReady(Boolean(readProfile()));
         void syncAccountFromServer().finally(() => {
           setProfile(readProfile());
-          setReady(true);
+          setProfileReady(true);
         });
-      }, () => { setUser(null); setReady(true); });
+      }, () => { setUser(null); setReady(true); setProfileReady(true); });
     } catch {
       setReady(true);
+      setProfileReady(true);
     }
     return () => {
       stop();
@@ -39,5 +46,5 @@ export function useAccountSession() {
     };
   }, []);
 
-  return { user, profile, ready };
+  return { user, profile, ready, profileReady };
 }

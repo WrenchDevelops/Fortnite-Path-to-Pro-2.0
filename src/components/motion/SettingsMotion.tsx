@@ -14,7 +14,7 @@ import {
   settingsEase,
 } from './settings-motion';
 
-export function SettingsPageTransition({ children }: { children: ReactNode }) {
+export function SettingsPageTransition({ children, direction = 1 }: { children: ReactNode; direction?: 1 | -1 }) {
   const reduced = useReducedMotion() === true;
   const [present, safeToRemove] = usePresence();
   const remove = useRef(safeToRemove);
@@ -27,10 +27,9 @@ export function SettingsPageTransition({ children }: { children: ReactNode }) {
   return (
     <motion.div
       className="settings-page settings-content"
-      variants={pageVariants}
-      initial="hidden"
-      animate="show"
-      exit={reduced ? { opacity: 1, transition: { duration: 0 } } : { opacity: 0, transition: { duration: 0.1, ease: settingsEase } }}
+      initial={reduced ? false : { opacity: 0, x: direction * 18 }}
+      animate={{ opacity: 1, x: 0, transition: { duration: reduced ? 0 : 0.2, ease: settingsEase } }}
+      exit={reduced ? { opacity: 1, x: 0, transition: { duration: 0 } } : { opacity: 0, x: direction * -14, transition: { duration: 0.12, ease: settingsEase } }}
     >
       {children}
     </motion.div>
@@ -179,6 +178,47 @@ export function SaveFeedback({
       {mounted && createPortal(toastNode, document.body)}
     </>
   );
+}
+
+export function SettingsToast({
+  message,
+  tone = 'success',
+  toastKey = 0,
+}: {
+  message: string;
+  tone?: 'success' | 'error';
+  toastKey?: number;
+}) {
+  const reduced = useReducedMotion() === true;
+  const [mounted, setMounted] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setDismissed(false);
+    if (!message) return;
+    const timer = window.setTimeout(() => setDismissed(true), tone === 'error' ? 5000 : 3500);
+    return () => window.clearTimeout(timer);
+  }, [message, tone, toastKey]);
+  if (!mounted) return null;
+  const toastNode = (
+    <AnimatePresence>
+      {message && !dismissed && (
+        <motion.p
+          key={`${tone}-${toastKey}-${message}`}
+          className={clsx('settings-save-toast', tone === 'error' && 'settings-save-toast--error')}
+          role={tone === 'error' ? 'alert' : 'status'}
+          initial={reduced ? false : { opacity: 0, y: 96 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, y: 96 }}
+          transition={{ duration: reduced ? 0 : 0.42, ease: settingsEase }}
+        >
+          <span aria-hidden="true">{tone === 'error' ? '!' : '✓'}</span>
+          <span>{message}</span>
+        </motion.p>
+      )}
+    </AnimatePresence>
+  );
+  return createPortal(toastNode, document.body);
 }
 
 export function SkeletonCrossfade({

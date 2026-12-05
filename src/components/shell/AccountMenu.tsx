@@ -19,10 +19,12 @@ import { DiscordMark, XMark } from '../../app/login/ProviderMarks';
 import './account-menu.css';
 
 const legalLinks = [
-  { label: 'Privacy', href: '#privacy' },
-  { label: 'Terms', href: '#terms' },
-  { label: 'Refund Policy', href: '#refund-policy' },
+  { label: 'Privacy', href: '/privacy' },
+  { label: 'Terms', href: '/terms' },
+  { label: 'Refund Policy', href: '/refunds' },
 ] as const;
+
+const discordInviteUrl = 'https://discord.gg/KA5YKfTd67';
 
 export function AccountMenu({
   avatar,
@@ -177,7 +179,7 @@ export function AccountMenu({
               <Headphones aria-hidden="true" />
               <span>Support</span>
             </a>
-            <a className="account-menu__item" href="#discord" onClick={(event) => event.preventDefault()}>
+            <a className="account-menu__item" href={discordInviteUrl} target="_blank" rel="noreferrer">
               <span className="account-menu__brand-icon" aria-hidden="true"><DiscordMark /></span>
               <span>Discord</span>
             </a>
@@ -202,7 +204,6 @@ export function AccountMenu({
                     key={item.href}
                     className="account-menu__legal-link"
                     href={item.href}
-                    onClick={(event) => event.preventDefault()}
                   >
                     {item.label}
                   </a>

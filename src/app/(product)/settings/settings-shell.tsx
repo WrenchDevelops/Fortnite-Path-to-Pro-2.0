@@ -11,7 +11,7 @@ import { Tooltip } from '../../../components/ui/Tooltip';
 import { AnimatedNavigationHighlight, SettingsPageTransition } from '../../../components/motion/SettingsMotion';
 import { settingsEase } from '../../../components/motion/settings-motion';
 import { useDiscoverySearch } from '../../../components/search/discovery-search';
-import { settingsGroupFor, settingsGroups, settingsTitle } from './settings-nav';
+import { settingsGroupFor, settingsGroups, settingsSectionOrder, settingsTitle } from './settings-nav';
 
 const reportDirtyContext = createContext<(dirty: boolean) => void>(() => {});
 
@@ -27,10 +27,16 @@ export function SettingsShell({ children }: { children: ReactNode }) {
   const activeGroup = settingsGroupFor(section);
   const reduced = useReducedMotion() === true;
   const router = useRouter();
+  const previousSection = useRef(section);
   const dirtyRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<Record<string, boolean>>({ Profile: true, Account: true, Preferences: true });
   const reportDirty = useCallback((dirty: boolean) => { dirtyRef.current = dirty; }, []);
+  const direction: 1 | -1 = settingsSectionOrder.indexOf(section) >= settingsSectionOrder.indexOf(previousSection.current) ? 1 : -1;
+
+  useEffect(() => {
+    previousSection.current = section;
+  }, [section]);
 
   useEffect(() => {
     const handler = (event: BeforeUnloadEvent) => { if (dirtyRef.current) event.preventDefault(); };
@@ -63,7 +69,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
   }
 
   const page = (
-    <SettingsPageTransition key={section}>
+    <SettingsPageTransition key={section} direction={direction}>
       {children}
     </SettingsPageTransition>
   );
@@ -156,7 +162,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
             </div>
             <div className="settings-panel__scroll" ref={scrollRef}>
               <div className="settings-stage">
-                <AnimatePresence mode="popLayout" initial>{page}</AnimatePresence>
+                <AnimatePresence mode="wait" initial={false}>{page}</AnimatePresence>
               </div>
             </div>
           </section>

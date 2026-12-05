@@ -7,10 +7,10 @@ import { usernameError } from '../profile/local-profile';
 import { fortniteTrackerUrl } from '../profile/banner';
 import { canonicalRegion, parsePowerRanking, regions, roles } from '../profile/options';
 import { trioFinderReady } from '../profile/trio-readiness';
-import { publicAvatarUrl } from '../sharing/public-profile';
+import { publicAvatarFromData } from '../sharing/public-profile';
 import { canBrowseDirectory, trioTier, type TrioTier } from './permissions';
 
-const ids: Record<TrioTier, string> = { beginner: masterclassCourseId('beginner')!, intermediate: masterclassCourseId('intermediate')!, advanced: masterclassCourseId('advanced')!, fighting: masterclassCourseId('fighting')!, premium: process.env.TRIO_PREMIUM_PRODUCT_ID || '' };
+function entitlementIds(): Record<TrioTier, string> { return { beginner: masterclassCourseId('beginner')!, intermediate: masterclassCourseId('intermediate')!, advanced: masterclassCourseId('advanced')!, fighting: masterclassCourseId('fighting')!, premium: process.env.TRIO_PREMIUM_PRODUCT_ID || '' }; }
 function millis(value: unknown) { if (typeof value === 'number') return value; if (value && typeof value === 'object' && 'toMillis' in value && typeof value.toMillis === 'function') return value.toMillis() as number; return null; }
 function payment(data: DocumentData): PaymentRecord {
  return { courseId:data.courseId, productId:data.productId, stableProductId:data.stableProductId, entitlementKind:data.entitlementKind, reconciliationStatus:data.reconciliationStatus, lifecycleStatus:data.lifecycleStatus, roomType:data.roomType, stripeSubscriptionId:data.stripeSubscriptionId, expiresAt:millis(data.expiresAt), accessEndsAt:millis(data.accessEndsAt) };
@@ -25,7 +25,7 @@ export async function trioFinderEntitlement(uid: string): Promise<TrioTier | nul
  if (process.env.TRIO_PAYMENT_RECORDS_TRUSTED !== 'true') return null;
  const db=getFirestore(getFirebaseAdminApp());
  const payments=await db.collection('users').doc(uid).collection('payments').get();
- return trioTier(payments.docs.map(doc=>payment(doc.data())),ids);
+ return trioTier(payments.docs.map(doc=>payment(doc.data())),entitlementIds());
 }
 
 export async function directory(uid:string, filters:DirectoryFilters) {
@@ -37,7 +37,7 @@ export async function directory(uid:string, filters:DirectoryFilters) {
  }
  const viewerRef=db.collection('users').doc(uid);
  const [viewer,payments,blocks]=await Promise.all([viewerRef.get(),viewerRef.collection('payments').get(),db.collection('chatBlocks').doc(uid).collection('users').get()]);
- const viewerTier=trioTier(payments.docs.map(doc=>payment(doc.data())),ids);
+ const viewerTier=trioTier(payments.docs.map(doc=>payment(doc.data())),entitlementIds());
   if (!canBrowseDirectory(viewerTier)) return {status:'locked' as const};
  const me=viewer.data() || {}, blockedUids=new Set(blocks.docs.map(doc=>doc.id));
  const blockedNames=new Set([...list(me.blockedUsernames),...list(me.blockedAccounts)].map(x=>x.toLowerCase()));
@@ -60,9 +60,9 @@ export async function directory(uid:string, filters:DirectoryFilters) {
   if ((filters.min && (rank===null || rank<Number(filters.min)))||(filters.max && (rank===null || rank>Number(filters.max)))) continue;
   const [targetPayments,reverseBlock]=await Promise.all([db.collection('users').doc(doc.id).collection('payments').get(),db.collection('chatBlocks').doc(doc.id).collection('users').doc(uid).get()]);
   if (reverseBlock.exists) continue;
-  const tier=trioTier(targetPayments.docs.map(record=>payment(record.data())),ids);
-  if (!tier || (filters.tier && filters.tier!==tier)) continue;
-  found.push({username,displayName:name,avatar:publicAvatarUrl(d.avatar,doc.id)?`/profile/${encodeURIComponent(username)}/avatar`:'',tier,region:regions.includes(region as typeof regions[number])?region:'',role,pr:rank,trackerUrl:fortniteTrackerUrl(d.trackerUrl)||''});
+  const tier=trioTier(targetPayments.docs.map(record=>payment(record.data())),entitlementIds());
+  if (filters.tier && filters.tier!==tier) continue;
+  found.push({username,displayName:name,avatar:publicAvatarFromData(d,doc.id)?`/profile/${encodeURIComponent(username)}/avatar`:'',tier,region:regions.includes(region as typeof regions[number])?region:'',role,pr:rank,trackerUrl:fortniteTrackerUrl(d.trackerUrl)||''});
   if (found.length===24) break;
  }
  const hasMore=!!last && (last.id!==snapshot.docs.at(-1)?.id || snapshot.size===100);

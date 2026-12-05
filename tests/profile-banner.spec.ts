@@ -12,6 +12,7 @@ test('profile banner can be uploaded, linked, and restored', async ({ page }) =>
 
   const bannerFile = path.join(process.cwd(), 'public', 'profile-avatar-ring.png');
   await page.locator('.settings-banner input[type="file"]').setInputFiles(bannerFile);
+  await page.getByRole('button', { name: 'Use banner' }).click();
   await expect.poll(() => page.evaluate(() => {
     const banner = JSON.parse(localStorage.getItem('path-to-pro-profile')!).banner || '';
     return banner.startsWith('data:image/');

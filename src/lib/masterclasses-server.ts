@@ -25,7 +25,20 @@ function publicAsset(value: unknown, prefix: string): string | undefined {
   if (typeof value !== 'string' || !value) return undefined;
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' && url.hostname === 'assets.fortnitepathtopro.com' && url.pathname.startsWith(prefix) ? url.href : undefined;
+    if (url.protocol !== 'https:' || url.hostname !== 'assets.fortnitepathtopro.com') return undefined;
+
+    if (url.pathname.startsWith(prefix)) return url.href;
+
+    // Migrated course records store their thumbnails and course artwork under
+    // the newwebsite prefix rather than the legacy /thumbnails/ prefix.
+    if (
+      prefix === '/thumbnails/' &&
+      /^\/newwebsite\/features\/masterclasses\/[^/]+\/(?:course-artwork\.(?:jpe?g|png|webp)|.+\/thumbnail\.(?:jpe?g|png|webp))$/i.test(url.pathname)
+    ) {
+      return url.href;
+    }
+
+    return undefined;
   } catch { return undefined; }
 }
 

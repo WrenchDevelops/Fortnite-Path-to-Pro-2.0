@@ -27,8 +27,7 @@ test('completes profile, preserves answers and shows birth year in the reveal', 
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByRole('checkbox', { name: 'Support' })).toBeChecked();
   await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('radio', { name: 'Game Sense' }).check();
-  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: "What's your strong suit?" })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: "What's your PR?" })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Skip for now' })).toHaveCount(0);
   await expect(page.getByRole('note').filter({ hasText: 'Intentionally falsifying your PR will result in a permanent Trio Finder ban.' })).toBeVisible();
@@ -39,6 +38,12 @@ test('completes profile, preserves answers and shows birth year in the reveal', 
   await pr.blur();
   await expect(pr).toHaveValue('100,000+');
   await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('dialog', { name: 'Is your PR correct?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Change' }).click();
+  await expect(page.getByRole('dialog', { name: 'Is your PR correct?' })).toHaveCount(0);
+  await expect(pr).toBeFocused();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Accept' }).click();
   await expect(page.getByRole('heading', { name: 'Link your Fortnite Tracker' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Skip for now' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -73,7 +78,7 @@ test('completes profile, preserves answers and shows birth year in the reveal', 
   await page.getByRole('button', { name: 'Continue' }).click();
   const card = page.getByRole('article', { name: "Player_1's player profile" });
   await expect(card).toContainText('Europe — EU'); await expect(card).toContainText('Support');
-  await expect(card).toContainText('Game Sense'); await expect(card).toContainText('100,000+');
+  await expect(card).not.toContainText('Strong suit'); await expect(card).toContainText('100,000+');
   await expect(card).toContainText('12+ hours');
   await expect(card).toContainText('PC'); await expect(card).toContainText('Keyboard and mouse');
   await expect(card).toContainText('Aggressive'); await expect(card).toContainText('75+ ms');
@@ -170,4 +175,25 @@ test('preferred language is left out of other languages and skipping clears both
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('path-to-pro-profile')!));
   expect(saved.preferredLanguage).toBe('');
   expect(saved.otherLanguages).toEqual([]);
+});
+
+test('custom other language can be entered and saved', async ({ page }) => {
+  await page.goto('/onboarding');
+  await page.getByLabel('Username').fill('CustomLanguage');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await advanceOnboarding(page, "What's your preferred language to speak?");
+  await page.getByRole('radio', { name: 'English', exact: true }).check();
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  const other = page.getByRole('checkbox', { name: 'Other', exact: true });
+  await other.check();
+  const input = page.getByRole('textbox', { name: 'Other language' });
+  await expect(input).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Type the language you speak' })).toBeVisible();
+  await input.fill('Swedish');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await advanceOnboarding(page);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('path-to-pro-profile')!));
+  expect(saved.otherLanguages).toEqual(['Swedish']);
 });

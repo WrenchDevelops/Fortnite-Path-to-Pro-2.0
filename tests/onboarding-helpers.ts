@@ -48,6 +48,8 @@ export async function advanceOnboarding(page: Page, until?: string | RegExp) {
       await field.blur();
       await expect(field).toHaveValue('100,000+');
       await page.getByRole('button', { name: 'Continue' }).click();
+      await expect(page.getByRole('dialog', { name: 'Is your PR correct?' })).toBeVisible();
+      await page.getByRole('button', { name: 'Accept' }).click();
       await expect(page.getByRole('heading', { name: "What's your PR?" })).toHaveCount(0);
       continue;
     }

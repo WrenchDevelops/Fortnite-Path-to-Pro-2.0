@@ -1,11 +1,12 @@
 'use client';
 
-import { createUserWithEmailAndPassword, getAdditionalUserInfo, getAuth, GoogleAuthProvider, linkWithPopup, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signInWithCustomToken, signOut, TwitterAuthProvider, type User } from 'firebase/auth';
+import { createUserWithEmailAndPassword, getAdditionalUserInfo, getAuth, GoogleAuthProvider, linkWithPopup, reauthenticateWithPopup, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signInWithCustomToken, signOut, type User } from 'firebase/auth';
 import { getFirebaseWebApp } from '../firebase-client';
 import { OWNER_KEY, PROFILE_KEY, readOwnerId, writeOwnerId, type LocalProfile } from '../profile/local-profile';
 
 export type AccountUpdate = Partial<LocalProfile> & { onboardingComplete?: boolean };
-export type ProviderId = 'google' | 'discord' | 'twitch' | 'x';
+export type ProviderId = 'google' | 'discord' | 'twitch' | 'epic' | 'x';
+export type ExternalProviderId = 'discord' | 'twitch' | 'epic' | 'x';
 const TRIO_INVITE_KEY = 'path-to-pro:trio-invite';
 
 function validTrioInvite(value: string | null | undefined) {
@@ -84,7 +85,12 @@ export async function signInWithEmail(email: string, password: string) {
 export async function createAccount(email: string, password: string) {
   const result = await createUserWithEmailAndPassword(auth(), email.trim(), password);
   await saveAccount({ onboardingComplete: false }).catch(() => undefined);
+  await notifyAccountCreated(result.user);
   return result.user;
+}
+
+async function notifyAccountCreated(user: User) {
+  try { await fetch('/api/email/account-created', { method: 'POST', headers: { Authorization: `Bearer ${await user.getIdToken()}` } }); } catch { /* account creation does not depend on email delivery */ }
 }
 
 export async function sendPasswordReset(email: string) {
@@ -109,13 +115,13 @@ export async function signOutAccount() {
 }
 
 export async function signInWithProvider(id: ProviderId) {
-  if (id === 'discord' || id === 'twitch') {
+  if (id === 'discord' || id === 'twitch' || id === 'x') {
     window.location.assign(`/api/auth/social/${id}`);
     return new Promise<never>(() => {});
   }
-  const result = await signInWithPopup(auth(), providerFor(id));
+  const result = await signInWithPopup(auth(), new GoogleAuthProvider());
   const created = getAdditionalUserInfo(result)?.isNewUser === true;
-  if (created) await saveAccount({ onboardingComplete: false, displayName: result.user.displayName || '' }).catch(() => undefined);
+  if (created) { await saveAccount({ onboardingComplete: false, displayName: result.user.displayName || '' }).catch(() => undefined); await notifyAccountCreated(result.user); }
   else await syncAccountFromServer();
   return { created };
 }
@@ -126,16 +132,33 @@ export async function finishSocialSignIn() {
   if (!response.ok || !payload.token) throw new Error(payload.error || 'Could not complete sign-in. Please try again.');
   const result = await signInWithCustomToken(auth(), payload.token);
   const created = getAdditionalUserInfo(result)?.isNewUser === true;
-  if (created) await saveAccount({onboardingComplete:false}).catch(() => undefined);
+  if (created) { await saveAccount({onboardingComplete:false}).catch(() => undefined); await notifyAccountCreated(result.user); }
   else await syncAccountFromServer();
   return {created};
 }
 
-export async function linkSignInProvider(id: 'google' | 'x') {
+export async function linkSignInProvider(id: 'google') {
   const user = currentUser();
   if (!user) throw new Error('Sign in before connecting an account.');
-  await linkWithPopup(user, providerFor(id));
+  await linkWithPopup(user, new GoogleAuthProvider());
   await user.reload();
+}
+
+export async function reconnectSignInProvider(id: 'google') {
+  const user = currentUser();
+  if (!user) throw new Error('Sign in before reconnecting an account.');
+  await reauthenticateWithPopup(user, new GoogleAuthProvider());
+  await user.reload();
+}
+
+export async function connectSocialProvider(id: ExternalProviderId) {
+  const user = currentUser();
+  if (!user) throw new Error('Sign in before connecting an account.');
+  const response = await fetch(`/api/auth/social/${id}`, {method: 'POST', headers: {Authorization: `Bearer ${await user.getIdToken()}`}, cache: 'no-store'});
+  const payload = await response.json().catch(() => null) as {url?: string; error?: string} | null;
+  if (!response.ok || !payload?.url) throw new Error(payload?.error || 'Could not start the account connection.');
+  window.location.assign(payload.url);
+  return new Promise<never>(() => {});
 }
 
 export async function saveAccount(profile: AccountUpdate) {
@@ -244,12 +267,6 @@ async function idToken(user: User) {
 
 function auth() {
   return getAuth(getFirebaseWebApp());
-}
-
-function providerFor(id: ProviderId) {
-  if (id === 'google') return new GoogleAuthProvider();
-  if (id === 'x') return new TwitterAuthProvider();
-  throw new Error('Unsupported sign-in method.');
 }
 
 async function responseError(response: Response, fallback: string) {

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { Crown, Crosshair, Handshake, UserRound, Globe2 } from 'lucide-react';
-import logo from '../../assets/path-to-pro-logo.png';
+import { siteAsset } from '../../lib/site-assets';
 import { canonicalRegion } from '../../lib/profile/options';
 import { CountryFlag } from './CountryFlag';
 import './player-profile-card.css';
@@ -43,7 +43,7 @@ export function PlayerProfileCard({ profile, previewAge }: { profile: PlayerProf
           {profile.mainRole && <div className="player-card__role"><RoleIcon aria-hidden="true" /><strong>{profile.mainRole}</strong></div>}
           {profile.secondaryRoles.length > 0 && <p className="player-card__secondary">Also plays {profile.secondaryRoles.join(' · ')}</p>}
         </div>
-        <div className="player-card__brand"><Image src={logo} alt="" width={24} height={24} /><span>Path to Pro</span></div>
+        <div className="player-card__brand"><Image src={siteAsset('/assets/path-to-pro-logo.png')} alt="" width={24} height={24} /><span>Path to Pro</span></div>
       </div>
       <div className="player-card__details">
         {profile.strongSuit && <div className="player-card__detail"><span>Strong suit</span><strong>{profile.strongSuit}</strong></div>}

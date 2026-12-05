@@ -62,8 +62,10 @@ export function DiscoverySearchProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onOpen = (event: Event) => {
-      const query = event instanceof CustomEvent && typeof event.detail?.query === 'string' ? event.detail.query : '';
-      openSearch(query);
+      const detail = event instanceof CustomEvent ? event.detail : undefined;
+      const query = typeof detail?.query === 'string' ? detail.query : '';
+      const category = detail?.category === 'all' || detail?.category === 'players' || detail?.category === 'trios' || detail?.category === 'masterclass' || detail?.category === 'coaching' ? detail.category : 'all';
+      openSearch(query, category);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.shiftKey || !(event.metaKey || event.ctrlKey)) return;

@@ -11,6 +11,15 @@ export function profileBannerSrc(banner?: string) {
   return profileLink(banner) || defaultProfileBanner;
 }
 
+export function profileBannerPosition(value?: string) {
+  if (typeof value !== 'string') return '50% 50%';
+  const match = /^([0-9]{1,3})%\s+([0-9]{1,3})%$/.exec(value.trim());
+  if (!match) return '50% 50%';
+  const x = Math.min(100, Number(match[1]));
+  const y = Math.min(100, Number(match[2]));
+  return `${x}% ${y}%`;
+}
+
 const TRACKER_HOSTS = new Set(['fortnitetracker.com', 'www.fortnitetracker.com']);
 export const fortniteTrackerLinkHint = 'Enter a Fortnite Tracker link from fortnitetracker.com that includes /profile/.';
 

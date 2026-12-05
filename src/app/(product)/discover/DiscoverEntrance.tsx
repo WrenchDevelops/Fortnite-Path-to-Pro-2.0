@@ -5,7 +5,6 @@ import { motion, MotionConfig, useMotionValueEvent, useScroll, useSpring, useTra
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { siteAsset } from '../../../lib/site-assets';
-import heroImage from '../../../assets/discover-hero.jpg';
 
 const ease = [0.4, 0, 0.2, 1] as const;
 const revealEase = [0.22, 1, 0.36, 1] as const;
@@ -340,7 +339,7 @@ export function DiscoverEntrance({ children }: DiscoverEntranceProps) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="discover__hero" aria-hidden="true">
-        <img className="discover__hero-image" src={heroImage.src} alt="" />
+        <img className="discover__hero-image" src={siteAsset('/assets/discover-hero.jpg')} alt="" />
         <video ref={videoRef} className="discover__hero-image discover__hero-video" muted playsInline preload="metadata" aria-hidden="true" />
         <div className="discover__hero-shade" />
       </div>

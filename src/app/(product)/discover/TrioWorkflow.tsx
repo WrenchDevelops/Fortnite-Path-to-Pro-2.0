@@ -212,7 +212,7 @@ export function TrioWorkflow() {
           </motion.div>;
         })}
       </div>
-      <div className="trio-showcase__action">{needsTrioSetup ? <Button href={trioFinderCompletionHref(profile!)} size="large">{trioFinderCompletionLabel(profile!)}</Button> : steps[active].action === 'profile' ? <Button href="/settings/about" size="large">Set up profile</Button> : steps[active].action === 'players' ? <Button href="/players" size="large">Browse players</Button> : <TrioMessagesAction />}</div>
+      <div className="trio-showcase__action">{!sessionReady ? <span className="trio-action-skeleton" aria-label="Loading trio actions" role="status" /> : needsTrioSetup ? <Button href={trioFinderCompletionHref(profile!)} size="large">{trioFinderCompletionLabel(profile!)}</Button> : steps[active].action === 'profile' ? <Button href="/settings/about" size="large">Set up profile</Button> : steps[active].action === 'players' ? <Button href="/players" size="large">Browse players</Button> : <TrioMessagesAction />}</div>
       <div className="trio-showcase__pagination" aria-label="Choose a showcase">{steps.map((step, index) => <button type="button" key={step.title} className={index === active ? 'is-active' : ''} onClick={() => select(index)} aria-label={`Show ${step.title} showcase`} aria-pressed={index === active} />)}</div>
     </div>
   </section>;

@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 test('social callbacks reject missing or forged state and clear cookies', async ({ request }) => {
- for (const provider of ['discord', 'twitch']) {
+ test.setTimeout(90_000);
+ for (const provider of ['discord', 'twitch', 'epic', 'x']) {
   const response = await request.get(`/api/auth/social/${provider}/callback?code=fake&state=wrong`, {maxRedirects:0, headers:{cookie:'ptp_social_state=discord.correct'}});
   expect(response.status()).toBe(307);
   expect(response.headers().location).toContain('/login?social=error');

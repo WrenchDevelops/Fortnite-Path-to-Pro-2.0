@@ -12,6 +12,18 @@ export const platforms = ['PC', 'PlayStation', 'Xbox'] as const;
 export const inputs = ['Keyboard and mouse', 'Controller'] as const;
 export const playstyles = ['Aggressive', 'Safe', "I don't mind"] as const;
 export const languages = ['English', 'Spanish', 'Portuguese', 'French', 'German', 'Italian', 'Polish', 'Dutch', 'Turkish', 'Arabic', 'Russian', 'Japanese', 'Korean', 'Chinese'] as const;
+export const OTHER_LANGUAGE = 'Other';
+
+/** Keep custom language labels safe and distinct from the built-in choices. */
+export function sanitizeOtherLanguages(value: unknown, preferredLanguage = '') {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  return value
+    .filter((item): item is string => typeof item === 'string')
+    .map(item => item.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40))
+    .filter(item => item && item !== 'None' && item !== OTHER_LANGUAGE && item !== preferredLanguage && !seen.has(item) && seen.add(item))
+    .slice(0, 10);
+}
 export const playtimeLabels = ['Under 1 hour', ...Array.from({ length: 11 }, (_, i) => `${i + 1} ${i === 0 ? 'hour' : 'hours'}`), '12+ hours'];
 export const pingLabels = [...Array.from({ length: 15 }, (_, i) => `${i * 5} ms`), '75+ ms'];
 export const MIN_BIRTH_YEAR = 1996;

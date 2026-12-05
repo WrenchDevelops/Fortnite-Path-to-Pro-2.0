@@ -18,15 +18,11 @@
 
   container-name: discover-scroll;
 
-  scroll-snap-type: y mandatory;
-
-  scroll-padding-top: 0;
-
 }
 
 .discover__atmosphere { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 
-.discover__atmosphere-image { position: absolute; top: 0; left: 50%; width: 100%; height: 100%; min-height:100%; transform: translateX(-50%); object-fit: cover; object-position: center 34%; filter: grayscale(100%) brightness(28%) contrast(110%); }
+.discover__atmosphere-image { position: absolute; top: 0; left: 50%; width: 100%; height: 100%; min-height:100%; transform: translateX(-50%); object-fit: cover; object-position: center 34%; }
 
 .discover__atmosphere-fade { position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(7 7 10 / 45%) 0%, rgb(7 7 10 / 72%) 24%, var(--color-canvas) 66%); }
 
@@ -92,6 +88,24 @@
 .discover__title svg { flex: none; width: 26px; height: 26px; stroke-width: 2.15; }
 
 .discover__actions { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.discover__actions--loading { min-width: 126px; justify-content: flex-end; }
+.discover-account-skeleton__avatar,
+.discover-account-skeleton__name,
+.trio-action-skeleton {
+  display: block;
+  background: linear-gradient(100deg, rgb(255 255 255 / 8%) 20%, rgb(255 255 255 / 16%) 50%, rgb(255 255 255 / 8%) 80%);
+  background-size: 200% 100%;
+  animation: discover-skeleton-shimmer 1.5s linear infinite;
+}
+.discover-account-skeleton__avatar { width: 32px; height: 32px; border-radius: 50%; }
+.discover-account-skeleton__name { width: 72px; height: 14px; border-radius: 4px; }
+.trio-action-skeleton { width: 148px; height: 48px; border-radius: var(--radius-button); }
+@keyframes discover-skeleton-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .discover-account-skeleton__avatar,
+  .discover-account-skeleton__name,
+  .trio-action-skeleton { animation: none; }
+}
 
 .discover__content { position: relative; max-width: 1320px; margin: 0 auto; padding: 8px 28px 80px; }
 
@@ -686,14 +700,6 @@
   padding-top: calc(var(--discover-bar) + clamp(16px, 2.5cqh, 28px));
 
   padding-bottom: clamp(20px, 3cqh, 36px);
-
-  scroll-snap-align: start;
-
-  scroll-snap-stop: normal;
-
-  scroll-margin: 0;
-
-  scroll-margin-block-start: 0;
 
 }
 
@@ -1510,10 +1516,6 @@
 
   padding-bottom: clamp(28px, 5vh, 56px);
 
-  scroll-snap-align: start;
-
-  scroll-snap-stop: normal;
-
   scroll-margin-top: 0;
 
 }
@@ -1556,6 +1558,19 @@
 
 .creator-intro__copy p { margin: 16px 0 0; color: var(--color-secondary); font-size: 17px; line-height: 1.65; text-wrap: pretty; }
 
+.creator-intro__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.creator-intro__stats li { display: grid; gap: 3px; }
+.creator-intro__stats strong { color: var(--color-accent); font: var(--weight-heading) 24px/1.2 var(--font-heading); font-variant-numeric: tabular-nums; }
+.creator-intro__stats span { color: var(--color-secondary); font-size: 14px; line-height: 1.4; }
+
 .creator-achievements {
 
   --creator-frame: 100cqh;
@@ -1577,10 +1592,6 @@
   padding-top: calc(var(--discover-bar) + clamp(12px, 2vh, 28px));
 
   padding-bottom: clamp(24px, 4vh, 48px);
-
-  scroll-snap-align: start;
-
-  scroll-snap-stop: normal;
 
   scroll-margin-top: 0;
 
@@ -1746,13 +1757,9 @@
 
   .creator-intro__copy p { font-size: 16px; }
 
+  .creator-intro__stats { justify-content: center; gap: 12px 22px; }
+
   .discover-intro__socials { justify-content: center; }
-
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-  .discover__scroll { scroll-snap-type: none; }
 
 }
 
@@ -1803,10 +1810,6 @@
   padding-top: calc(var(--discover-bar) + clamp(12px, 2vh, 28px));
 
   padding-bottom: clamp(24px, 4vh, 48px);
-
-  scroll-snap-align: start;
-
-  scroll-snap-stop: normal;
 
   scroll-margin-top: 0;
 
@@ -2556,9 +2559,8 @@
   .discover-proof .vouches__slide { min-height: 220px; padding: 24px 16px; }
 }
 
-/* Native snap points keep wheel, touch, and keyboard scrolling in sync. */
+/* Keep anchored sections clear of the sticky discovery bar. */
 .discover-hero {
-  scroll-snap-align: start;
   scroll-margin-top: calc(var(--discover-bar) + 8px);
 }
 
@@ -2566,6 +2568,5 @@
 .discover-coached,
 .trio-showcase,
 .discover-proof {
-  scroll-snap-align: start;
   scroll-margin-top: var(--discover-bar);
 }

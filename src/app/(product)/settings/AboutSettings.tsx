@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { Check, Copy, ExternalLink, ImagePlus } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
-import { profileBannerSrc } from '../../../lib/profile/banner';
+import { profileBannerPosition, profileBannerSrc } from '../../../lib/profile/banner';
 import { AnimatedSection, AnimatedStatusIcon, SaveFeedback } from '../../../components/motion/SettingsMotion';
 import { accountAuthHeaders, currentUser, dataUrlToFile, saveAccount, syncAccountFromServer, uploadAvatar, uploadBanner } from '../../../lib/account/client';
 import { PROFILE_KEY, readOwnerId, readProfile, usernameError, type LocalProfile } from '../../../lib/profile/local-profile';
@@ -18,7 +18,7 @@ const BANNER_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 const BANNER_MAX = 5 * 1024 * 1024;
 
 function normalize(data: LocalProfile): LocalProfile {
-  return { ...data, displayName: data.displayName ?? data.username ?? '', about: data.about ?? '', avatar: data.avatar ?? '', trackerUrl: data.trackerUrl ?? '', powerRanking: data.powerRanking ?? '' };
+  return { ...data, displayName: data.displayName ?? data.username ?? '', about: data.about ?? '', avatar: data.avatar ?? '', bannerPosition: profileBannerPosition(data.bannerPosition), trackerUrl: data.trackerUrl ?? '', powerRanking: data.powerRanking ?? '' };
 }
 
 export function AboutSettings() {
@@ -306,6 +306,8 @@ export function AboutSettings() {
   const url = `https://path-to-pro-six.vercel.app/@${profile.username.toLowerCase()}`;
   const bannerSrc = profileBannerSrc(profile.banner);
   const hasCustomBanner = Boolean(profile.banner);
+  const bannerPosition = profileBannerPosition(profile.bannerPosition);
+  const [bannerX, bannerY] = bannerPosition.split(/\s+/).map((value) => Number.parseInt(value, 10));
 
   return (
     <form onSubmit={save} noValidate>
@@ -337,12 +339,19 @@ export function AboutSettings() {
       </AnimatedSection>
       <AnimatedSection heading><h3>Profile banner</h3></AnimatedSection>
       <AnimatedSection className="settings-surface settings-banner">
+        <AvatarPicker variant="banner" avatarUrl={hasCustomBanner ? bannerSrc : undefined} onConfirm={(file) => { const reader = new FileReader(); reader.onload = () => { setProfile((current) => ({ ...current, banner: String(reader.result), bannerPosition: '50% 50%' })); setMessage(''); }; reader.readAsDataURL(file); }} onRemove={() => setProfile((current) => ({ ...current, banner: '', bannerPosition: '50% 50%' }))} onError={setBannerError} />
+        {hasCustomBanner && <div className="settings-banner__actions">
+          <label className="settings-banner__position">Horizontal position <input type="range" min="0" max="100" value={bannerX} onChange={(event) => setProfile((current) => ({ ...current, bannerPosition: `${event.target.value}% ${bannerY}%` }))} /></label>
+          <label className="settings-banner__position">Vertical position <input type="range" min="0" max="100" value={bannerY} onChange={(event) => setProfile((current) => ({ ...current, bannerPosition: `${bannerX}% ${event.target.value}%` }))} /></label>
+          <Button type="button" variant="ghost" onClick={() => { setProfile((current) => ({ ...current, banner: '', bannerPosition: '50% 50%' })); setBannerError(''); setMessage(''); setError(''); }}>Restore default</Button>
+        </div>}
+        {/*
         <div
           ref={bannerZone}
           role="button"
           tabIndex={0}
           className={`settings-banner__dropzone${hasCustomBanner ? ' has-banner' : ''}${bannerDragging ? ' is-dragging' : ''}`}
-          style={hasCustomBanner ? { backgroundImage: `url("${bannerSrc}")` } : undefined}
+          style={hasCustomBanner ? { backgroundImage: `url("${bannerSrc}")`, backgroundPosition: bannerPosition } : undefined}
           aria-label={hasCustomBanner ? 'Replace profile banner. Drop, paste, or choose an image.' : 'Upload profile banner. Drop, paste, or choose an image.'}
           onClick={() => bannerInput.current?.click()}
           onKeyDown={(event) => {
@@ -370,7 +379,9 @@ export function AboutSettings() {
         </div>
         {hasCustomBanner && (
           <div className="settings-banner__actions">
-            <Button type="button" variant="ghost" onClick={() => { setProfile((current) => ({ ...current, banner: '' })); setBannerError(''); setMessage(''); setError(''); }}>Restore default</Button>
+            <label className="settings-banner__position">Horizontal position <input type="range" min="0" max="100" value={bannerX} onChange={(event) => setProfile((current) => ({ ...current, bannerPosition: `${event.target.value}% ${bannerY}%` }))} /></label>
+            <label className="settings-banner__position">Vertical position <input type="range" min="0" max="100" value={bannerY} onChange={(event) => setProfile((current) => ({ ...current, bannerPosition: `${bannerX}% ${event.target.value}%` }))} /></label>
+            <Button type="button" variant="ghost" onClick={() => { setProfile((current) => ({ ...current, banner: '', bannerPosition: '50% 50%' })); setBannerError(''); setMessage(''); setError(''); }}>Restore default</Button>
           </div>
         )}
         <input
@@ -383,6 +394,7 @@ export function AboutSettings() {
           onChange={(event) => { selectBanner(event.target.files?.[0]); event.target.value = ''; }}
         />
         {bannerError && <p className="settings-error" role="alert">{bannerError}</p>}
+        */}
       </AnimatedSection>
       <PersonalInfo profile={profile} usernameStatus={usernameStatus} update={(changes) => { setProfile((previous) => ({ ...previous, ...changes })); setMessage(''); setError(''); if ('username' in changes) setUsernameStatus(''); }} />
       <ProfileLinksSettings links={profile.links || []} onChange={links => { setProfile(previous => ({ ...previous, links })); setError(''); }} />

@@ -10,9 +10,11 @@ import { useCart } from '../shell/use-cart';
 import { useCheckout } from '../shell/checkout';
 import { Button } from '../ui/Button';
 import { useCourseAccess } from './MasterclassSession';
+import { coachingPackages, catalogEntry } from '../../lib/payments/catalog';
 
 type BillingPlan = Extract<CartBilling, 'monthly' | 'yearly'>;
 type SeasonPlan = Extract<CartBilling, 'season' | 'advanced-season'>;
+type OneOnOnePlan = Extract<CartBilling, 'one-hour' | 'three-hours' | 'five-hours'>;
 
 const accessCopy = {
   owned: 'You own this masterclass.',
@@ -38,19 +40,24 @@ export function PurchasePanel({ course }: { course: CoursePage }) {
   const defaultPlan: BillingPlan = billing.monthly != null ? 'monthly' : 'yearly';
   const [plan, setPlan] = useState<BillingPlan>(defaultPlan);
   const [seasonPlan, setSeasonPlan] = useState<SeasonPlan>('season');
+  const [oneOnOnePlan, setOneOnOnePlan] = useState<OneOnOnePlan>('one-hour');
+  const [coachingTab, setCoachingTab] = useState<'one-on-one' | 'seasonal'>('seasonal');
   const selectedPlan: CartBilling | undefined = billing.model === 'subscription'
     ? plan
     : billing.model === 'season'
       ? seasonPlan
       : undefined;
-  const line = lineFromCourse(course, selectedPlan);
+  const oneOnOneOffer = coachingPackages.find((offer) => offer.key === `coaching:${oneOnOnePlan}`)!;
+  const line = course.slug === 'coaching' && coachingTab === 'one-on-one'
+    ? (() => { const base = lineFromCourse(course, 'season'); const entry = catalogEntry(oneOnOneOffer.key); return base && entry ? { ...base, title: oneOnOneOffer.title, price: entry.amount / 100, billing: oneOnOnePlan } : null; })()
+    : lineFromCourse(course, selectedPlan);
   const inCart = line ? cart.has(line.id) : false;
   const open = hasCourseAccess(access.state === 'loading' ? 'none' : access.state);
   const canAdd = (access.state === 'none' || access.state === 'expired') && line != null;
   const accent = masterclassAccent(course.slug);
   const checkoutStyle = { '--mc-accent': accent, '--mc-accent-soft': `color-mix(in srgb, ${accent} 14%, var(--color-panel))`, '--mc-accent-border': `color-mix(in srgb, ${accent} 38%, var(--color-border))` } as CSSProperties;
   const yearlySavings = hasBothPlans ? subscriptionYearlySavings(billing.monthly!, billing.yearly!) : null;
-  const selectedPrice = planPrice(billing, billing.model === 'season' ? seasonPlan : plan);
+  const selectedPrice = course.slug === 'coaching' && coachingTab === 'one-on-one' ? (catalogEntry(oneOnOneOffer.key)?.amount ?? 0) / 100 : planPrice(billing, billing.model === 'season' ? seasonPlan : plan);
   const primary = billing.model === 'subscription' ? 'Subscribe now' : 'Buy now';
   const explanation = billing.model === 'one-time'
     ? 'One-time payment for lifetime access to this course.'
@@ -68,6 +75,18 @@ export function PurchasePanel({ course }: { course: CoursePage }) {
           : null;
 
   useEffect(() => {
+    if (course.slug !== 'coaching') return;
+    let hash = window.location.hash;
+    try { hash = decodeURIComponent(hash); } catch { /* Keep the raw fragment if it is malformed. */ }
+    setCoachingTab(hash.includes('season') ? 'seasonal' : hash ? 'one-on-one' : 'seasonal');
+    if (hash.includes('one-hour')) setOneOnOnePlan('one-hour');
+    if (hash.includes('three-hours')) setOneOnOnePlan('three-hours');
+    if (hash.includes('five-hours')) setOneOnOnePlan('five-hours');
+    if (hash.includes('advanced-season')) setSeasonPlan('advanced-season');
+    if (hash.endsWith(':season')) setSeasonPlan('season');
+  }, [course.slug]);
+
+  useEffect(() => {
     if (!line || !inCart) return;
     const stored = cart.lines.find((item) => item.id === course.slug);
     if (stored && (stored.billing !== line.billing || stored.price !== line.price || stored.title !== line.title)) cart.add(line);
@@ -76,7 +95,7 @@ export function PurchasePanel({ course }: { course: CoursePage }) {
   function subscribe() {
     if (!line) return;
     cart.add(line);
-    checkout.start({ kind: 'course', slug: course.slug }, [course.slug]);
+      checkout.start({ kind: 'course', slug: course.slug }, [course.slug]);
   }
 
   function addToCart() {
@@ -106,7 +125,19 @@ export function PurchasePanel({ course }: { course: CoursePage }) {
   return (
     <section className="mc-checkout" style={checkoutStyle} aria-labelledby={`${groupId}-title`}>
         <div className="mc-checkout__form">
-          {billing.model === 'subscription' && (hasBothPlans || billing.monthly != null || billing.yearly != null) ? (
+          {course.slug === 'coaching' && <div className="mc-checkout__plans" role="group" aria-label="Coaching type">
+            <button type="button" aria-pressed={coachingTab === 'one-on-one'} onClick={() => setCoachingTab('one-on-one')}>1:1 Coaching</button>
+            <button type="button" aria-pressed={coachingTab === 'seasonal'} onClick={() => setCoachingTab('seasonal')}>Seasonal Coaching</button>
+          </div>}
+          {course.slug === 'coaching' && coachingTab === 'one-on-one' ? <>
+            <div className="mc-checkout__head"><h2 className="mc-checkout__title">Choose your session</h2></div>
+            <div className="mc-checkout__plans" role="radiogroup" aria-label="1:1 coaching duration">
+              {(['one-hour', 'three-hours', 'five-hours'] as const).map((key) => { const offer = coachingPackages.find((item) => item.key === `coaching:${key}`)!; const amount = (catalogEntry(offer.key)?.amount ?? 0) / 100; return <PlanOption key={key} id={offer.key} name={groupId} plan={key} selected={oneOnOnePlan === key} onSelect={() => setOneOnOnePlan(key)} label={offer.duration} meta="Personal coaching" price={amount} unit="" />; })}
+            </div>
+            <p className="mc-checkout__copy">Focused gameplay feedback and VOD review with Deckzee.</p>
+            {actions}
+          </> : null}
+          {(course.slug !== 'coaching' || coachingTab === 'seasonal') && (billing.model === 'subscription' && (hasBothPlans || billing.monthly != null || billing.yearly != null) ? (
             <>
               <CheckoutPlanHeader
                 id={`${groupId}-title`}
@@ -159,7 +190,8 @@ export function PurchasePanel({ course }: { course: CoursePage }) {
                   plan="season"
                   selected={seasonPlan === 'season'}
                   onSelect={() => setSeasonPlan('season')}
-                  label="Basic season"
+                  id="coaching:season"
+                  label="Basic Seasonal Coaching"
                   meta="Weekly coaching"
                   price={billing.season!}
                   unit="/season"
@@ -169,7 +201,8 @@ export function PurchasePanel({ course }: { course: CoursePage }) {
                   plan="advanced-season"
                   selected={seasonPlan === 'advanced-season'}
                   onSelect={() => setSeasonPlan('advanced-season')}
-                  label="Advanced season"
+                  id="coaching:advanced-season"
+                  label="Advanced Seasonal Coaching"
                   meta="Daily coaching"
                   price={billing.advancedSeason!}
                   unit="/season"
@@ -191,7 +224,7 @@ export function PurchasePanel({ course }: { course: CoursePage }) {
               <p className="mc-checkout__copy">{explanation}</p>
               {actions}
             </>
-          )}
+          ))}
           {note && <p className="mc-checkout__note">{note}</p>}
         </div>
       </section>
@@ -208,10 +241,11 @@ function CheckoutPlanHeader({ id, savingsPercent, showSavings }: { id: string; s
 }
 
 function PlanOption({
-  name, plan, selected, onSelect, label, meta, price, unit,
+  id, name, plan, selected, onSelect, label, meta, price, unit,
 }: {
+  id?: string;
   name: string;
-  plan: BillingPlan | SeasonPlan;
+  plan: BillingPlan | SeasonPlan | OneOnOnePlan;
   selected: boolean;
   onSelect: () => void;
   label: string;
@@ -220,7 +254,7 @@ function PlanOption({
   unit: string;
 }) {
   return (
-    <label className={selected ? 'mc-checkout__plan mc-checkout__plan--selected' : 'mc-checkout__plan'}>
+    <label id={id} className={selected ? 'mc-checkout__plan mc-checkout__plan--selected' : 'mc-checkout__plan'}>
       <input className="mc-checkout__plan-input" type="radio" name={name} value={plan} checked={selected} onChange={onSelect} />
       <span className="mc-checkout__plan-body">
         <span className="mc-checkout__plan-top">

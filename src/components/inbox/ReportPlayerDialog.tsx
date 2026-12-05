@@ -12,6 +12,8 @@ import { fortniteTrackerError } from '../../lib/profile/banner';
 type Props = {
   name: string;
   conversationId: string;
+  messageId?: string;
+  hideTrigger?: boolean;
   open: boolean;
   busy: boolean;
   onOpenChange: (open: boolean) => void;
@@ -20,7 +22,7 @@ type Props = {
   onError: (message: string) => void;
 };
 
-export function ReportPlayerDialog({ name, conversationId, open, busy, onOpenChange, onBusy, onSubmitted, onError }: Props) {
+export function ReportPlayerDialog({ name, conversationId, messageId, hideTrigger, open, busy, onOpenChange, onBusy, onSubmitted, onError }: Props) {
   const categoryId = useId();
   const reasonId = useId();
   const trackerId = useId();
@@ -72,6 +74,7 @@ export function ReportPlayerDialog({ name, conversationId, open, busy, onOpenCha
       const evidenceKeys = files.length ? await Promise.all(files.map((file) => uploadReportEvidence(file))) : [];
       await chatAction('report', {
         id: conversationId,
+        ...(messageId ? { messageId } : {}),
         category,
         reason,
         evidenceKeys,
@@ -90,9 +93,9 @@ export function ReportPlayerDialog({ name, conversationId, open, busy, onOpenCha
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
-      <Dialog.Trigger asChild>
+      {!hideTrigger && <Dialog.Trigger asChild>
         <button className="inbox-icon" aria-label="Report player"><Flag /></button>
-      </Dialog.Trigger>
+      </Dialog.Trigger>}
       <Dialog.Portal>
         <Dialog.Overlay className="inbox-dialog-overlay" />
         <Dialog.Content className="inbox-dialog">

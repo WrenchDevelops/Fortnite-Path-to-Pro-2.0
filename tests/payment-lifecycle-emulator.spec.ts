@@ -10,10 +10,24 @@ import { connectFirestoreEmulator, doc, getDoc, getFirestore, setDoc } from 'fir
 
 test.skip(process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:18089' || process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:19099' || process.env.PAYMENT_TEST_BASE_URL !== 'http://127.0.0.1:5176', 'Requires isolated payment fixture and Firebase emulators');
 
+test('disabled accounts cannot use an already issued ID token', async () => {
+  const admin = initializeAdmin({ projectId: 'demo-path-to-pro-payments' }, 'disabled-session-admin');
+  const app = initializeApp({ projectId: 'demo-path-to-pro-payments', apiKey: 'demo-key' }, 'disabled-session-client');
+  const auth = getAuth(app);
+  connectAuthEmulator(auth, 'http://127.0.0.1:19099', { disableWarnings: true });
+  const user = (await signInAnonymously(auth)).user;
+  const token = await user.getIdToken();
+  const request = () => fetch('http://127.0.0.1:5176/api/account', { headers: { authorization: `Bearer ${token}` } });
+  expect((await request()).status).toBe(404);
+  await adminAuth(admin).updateUser(user.uid, { disabled: true });
+  expect((await request()).status).toBe(401);
+});
+
 test('signed mocked lifecycle is idempotent and preserves independent access', async () => {
   const admin = initializeAdmin({ projectId: 'demo-path-to-pro-payments' }, 'payment-lifecycle-admin');
   const db = adminFirestore(admin);
   const uid = 'payment_lifecycle_user';
+  await adminAuth(admin).createUser({ uid });
   const course = 'bs64jytqsop75zzV5FKr';
   const customer = 'cus_fixture';
   const stripe = new Stripe('sk_test_fixture');
@@ -45,14 +59,15 @@ test('signed mocked lifecycle is idempotent and preserves independent access', a
     res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(response));
   });
   await new Promise<void>(resolve => server!.listen(5299, '127.0.0.1', resolve));
-  const send = async (type: string, object: object, eventId: string, created: number) => {
-    const payload = JSON.stringify({ id: eventId, object: 'event', type, created, livemode: false, data: { object } });
+  const eventBase = Math.floor(Date.now() / 1000) - 1000;
+  const send = async (type: string, object: object, eventId: string, created: number, path = '/api/stripe/v2/webhook') => {
+    const payload = JSON.stringify({ id: eventId, object: 'event', type, created: eventBase + created, livemode: false, data: { object } });
     const signature = stripe.webhooks.generateTestHeaderString({ payload, secret });
-    return fetch('http://127.0.0.1:5176/api/stripe/v2/webhook', { method: 'POST', headers: { 'stripe-signature': signature }, body: payload });
+    return fetch(`http://127.0.0.1:5176${path}`, { method: 'POST', headers: { 'stripe-signature': signature }, body: payload });
   };
   try {
     const reset = db.batch();
-    for (const path of ['paymentSyncEvents/evt_sub_checkout', 'paymentSyncEvents/evt_sub_change', 'paymentSyncEvents/evt_sub_cancel', 'paymentSyncEvents/evt_sub_old', 'paymentSyncEvents/evt_failed', 'paymentSyncEvents/evt_renewed', 'paymentSyncEvents/evt_sub_refund', 'paymentSyncEvents/evt_once_pending', 'paymentSyncEvents/evt_once_checkout', 'paymentSyncEvents/evt_partial_refund', 'paymentSyncEvents/evt_full_refund', 'paymentSubscriptions/sub_fixture', 'paymentIntents/pi_fixture', 'paymentReviewQueue/evt_partial_refund', 'paymentReviewQueue/evt_sub_refund', `users/${uid}/payments/stripe_sub_fixture_price_monthly`, `users/${uid}/payments/stripe_sub_fixture_price_yearly`, `users/${uid}/payments/stripe_cs_test_once_price_fighting`]) reset.delete(db.doc(path));
+    for (const path of ['paymentSyncEvents/evt_sub_checkout', 'paymentSyncEvents/evt_sub_change', 'paymentSyncEvents/evt_sub_cancel', 'paymentSyncEvents/evt_sub_old', 'paymentSyncEvents/evt_failed', 'paymentSyncEvents/evt_renewed', 'paymentSyncEvents/evt_sub_refund', 'paymentSyncEvents/evt_once_pending', 'paymentSyncEvents/evt_once_checkout', 'paymentSyncEvents/evt_partial_refund', 'paymentSyncEvents/evt_full_refund', 'paymentSyncEvents/evt_legacy_sub', 'paymentSyncEvents/evt_legacy_cancel', 'paymentSubscriptions/sub_fixture', 'paymentIntents/pi_fixture', 'paymentReviewQueue/evt_partial_refund', 'paymentReviewQueue/evt_sub_refund', `users/${uid}/payments/stripe_sub_fixture_price_monthly`, `users/${uid}/payments/stripe_sub_fixture_price_yearly`, `users/${uid}/payments/stripe_cs_test_once_price_fighting`, 'users/legacy_subscription_user/payments/legacy_sub']) reset.delete(db.doc(path));
     await reset.commit();
     await db.doc(`users/${uid}/payments/manual`).set({ courseId: course, entitlementKind: 'one_time', reconciliationStatus: 'confirmed' });
     await db.doc('paymentCheckoutIntents/intent_sub').set({ uid, customerId: customer, entries: [{ key: 'beginner:monthly', priceId: 'price_monthly', courseId: course, interval: 'month' }] });
@@ -69,7 +84,7 @@ test('signed mocked lifecycle is idempotent and preserves independent access', a
     expect((await db.doc('paymentReviewQueue/evt_sub_refund').get()).get('subscriptionIds')).toEqual(['sub_fixture']);
     subStatus = 'past_due';
     expect((await send('invoice.payment_failed', { id: 'in_fixture' }, 'evt_failed', 21)).status).toBe(200);
-    expect((await db.doc(`users/${uid}/payments/stripe_sub_fixture_price_yearly`).get()).get('lifecycleStatus')).toBe('expired');
+    expect((await db.doc(`users/${uid}/payments/stripe_sub_fixture_price_yearly`).get()).get('lifecycleStatus')).toBe('active');
     subStatus = 'active';
     expect((await send('invoice.paid', { id: 'in_fixture' }, 'evt_renewed', 22)).status).toBe(200);
     expect((await db.doc(`users/${uid}/payments/stripe_sub_fixture_price_yearly`).get()).get('lifecycleStatus')).toBe('active');
@@ -78,6 +93,17 @@ test('signed mocked lifecycle is idempotent and preserves independent access', a
     expect((await send('customer.subscription.updated', { id: 'sub_fixture' }, 'evt_sub_old', 15)).status).toBe(200);
     expect((await db.doc(`users/${uid}/payments/stripe_sub_fixture_price_yearly`).get()).get('lifecycleStatus')).toBe('expired');
     expect((await db.doc(`users/${uid}/payments/manual`).get()).get('entitlementKind')).toBe('one_time');
+    subStatus = 'active';
+    await db.doc('paymentSubscriptions/sub_fixture').delete();
+    await db.doc('users/legacy_subscription_user/payments/legacy_sub').set({
+      courseId: course, entitlementKind: 'subscription', lifecycleStatus: 'expired',
+      stripeSubscriptionId: 'sub_fixture', stripePriceId: 'price_yearly',
+    });
+    expect((await send('customer.subscription.updated', { id: 'sub_fixture' }, 'evt_legacy_sub', 31)).status).toBe(200);
+    expect((await db.doc('users/legacy_subscription_user/payments/legacy_sub').get()).get('lifecycleStatus')).toBe('active');
+    subStatus = 'canceled';
+    expect((await send('customer.subscription.deleted', { id: 'sub_fixture' }, 'evt_legacy_cancel', 32, '/api/stripe/webhook')).status).toBe(200);
+    expect((await db.doc('users/legacy_subscription_user/payments/legacy_sub').get()).get('lifecycleStatus')).toBe('expired');
     await db.doc('paymentCheckoutIntents/intent_once').set({ uid, customerId: customer, entries: [{ key: 'fighting:one-time', priceId: 'price_fighting', courseId: 'tO4MriPtFjmoksUbpXdQ', interval: null }] });
     expect((await send('checkout.session.completed', { id: 'cs_test_once' }, 'evt_once_pending', 39)).status).toBe(200);
     expect((await db.doc(`users/${uid}/payments/stripe_cs_test_once_price_fighting`).get()).exists).toBe(false);
@@ -88,7 +114,8 @@ test('signed mocked lifecycle is idempotent and preserves independent access', a
     expect((await db.doc('paymentReviewQueue/evt_partial_refund').get()).get('kind')).toBe('partial_refund');
     refunded = 10000;
     expect((await send('charge.refunded', { id: 'ch_fixture' }, 'evt_full_refund', 60)).status).toBe(200);
-    expect((await db.doc(`users/${uid}/payments/stripe_cs_test_once_price_fighting`).get()).get('lifecycleStatus')).toBe('revoked');
+    expect((await db.doc('paymentReviewQueue/evt_full_refund').get()).get('status')).toBe('pending');
+    expect((await db.doc(`users/${uid}/payments/stripe_cs_test_once_price_fighting`).get()).get('lifecycleStatus')).toBe('active');
     expect((await fetch('http://127.0.0.1:5176/api/stripe/v2/webhook', { method: 'POST', headers: { 'stripe-signature': 'bad' }, body: '{}' })).status).toBe(400);
     const client = initializeApp({ projectId: 'demo-path-to-pro-payments', apiKey: 'demo-key' }, 'payment-claim-client');
     const auth = getAuth(client); connectAuthEmulator(auth, 'http://127.0.0.1:19099', { disableWarnings: true });
@@ -144,6 +171,8 @@ test('three consenting players share access only while their trio stays locked',
     expect((await request(0, { action: 'invite', trioId, memberId: users[index].uid })).status).toBe(200);
     expect((await request(index, { action: 'accept', trioId })).status).toBe(200);
   }
+  expect((await lesson(1)).status).toBe(403);
+  expect((await request(0, { action: 'lock', trioId })).status).toBe(200);
   expect((await lesson(1)).status).toBe(403);
   expect((await request(1, { action: 'confirm', trioId })).status).toBe(200);
   expect((await request(0, { action: 'confirm', trioId })).status).toBe(200);

@@ -226,6 +226,33 @@
   transition: scale var(--time-hover) var(--ease-interaction);
 }
 
+/* Reserve the same geometry while account and subscription data hydrate. */
+.app-rail__loading-account .app-rail__link,
+.app-rail__loading-course .app-rail__link {
+  pointer-events: none;
+}
+
+.app-rail__avatar--skeleton,
+.app-rail__owned-mark--skeleton,
+.app-rail__text-skeleton {
+  display: block;
+  background: linear-gradient(100deg, var(--color-input) 20%, var(--color-hover) 50%, var(--color-input) 80%);
+  background-size: 200% 100%;
+  animation: shell-skeleton-shimmer 1.5s linear infinite;
+}
+
+.app-rail__avatar--skeleton { inline-size: var(--nav-avatar-size); block-size: var(--nav-avatar-size); }
+.app-rail__owned-mark--skeleton { border-radius: var(--radius-pill); }
+.app-rail__text-skeleton { inline-size: 5.5rem; block-size: 0.8rem; border-radius: 4px; }
+
+@keyframes shell-skeleton-shimmer { to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-rail__avatar--skeleton,
+  .app-rail__owned-mark--skeleton,
+  .app-rail__text-skeleton { animation: none; }
+}
+
 .app-rail__child-arrow {
   display: grid;
   flex: none;

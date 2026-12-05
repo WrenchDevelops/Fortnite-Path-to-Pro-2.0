@@ -5,7 +5,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getFirebaseAdminApp } from '../firebase-admin';
 import { fortniteTrackerUrl } from '../profile/banner';
 import { canonicalRegion, parsePowerRanking, regions, roles } from '../profile/options';
-import { publicAvatarUrl } from '../sharing/public-profile';
+import { publicAvatarFromData, publicAvatarUrl } from '../sharing/public-profile';
 import { usernameError } from '../profile/local-profile';
 import type { DirectoryFilters } from './server';
 
@@ -28,7 +28,7 @@ async function collect():Promise<PreviewPlayer[]> {
    const username=clean(get('username'),20), discord=clean(current.discordTag || legacy.discordTag || prepared.discordUsername,80), epic=clean(current.epicDisplayName || legacy.epicDisplayName || prepared.epicDisplayName,80);
    const name=clean(get('displayName'),40)||epic||discord||clean(u.displayName,40)||username||'Profile incomplete';
    const secondaryName=[discord,epic,username].find(value=>value && value.toLowerCase()!==name.toLowerCase())||'';
-   const avatar=publicAvatarUrl(get('avatar'),u.uid)||discordAvatar(current)||discordAvatar(legacy)||authPhoto(u.photoURL);
+   const avatar=publicAvatarFromData({avatar:get('avatar'),discordId:current.discordId || legacy.discordId,discordAvatar:current.discordAvatar || legacy.discordAvatar},u.uid)||discordAvatar(current)||discordAvatar(legacy)||authPhoto(u.photoURL);
    const region=canonicalRegion(get('region')); const role=clean(get('mainRole')); const rank=prValue(get('powerRanking'));
    const safeRegion=regions.includes(region as typeof regions[number])?region:'', safeRole=roles.includes(role as typeof roles[number])?role:'';
    const score=[!!username,!!avatar,!!epic,!!discord,!!safeRegion,!!safeRole,rank!==null,!!clean(get('competitiveEarnings'))].filter(Boolean).length;

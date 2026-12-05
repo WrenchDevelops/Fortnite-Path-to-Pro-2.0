@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { ArrowRight, Info, Tag } from 'lucide-react';
 import { useCheckout } from '../shell/checkout';
 import { useCart } from '../shell/use-cart';
@@ -10,12 +11,15 @@ import { premiumMembership } from '../../lib/premium-membership';
 import { currentUser } from '../../lib/account/client';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { getFirebaseWebApp } from '../../lib/firebase-client';
+import { siteAsset } from '../../lib/site-assets';
 import '../shell/cart.css';
 import './checkout.css';
+import './checkout-empty.css';
+import { NativeCheckoutForm } from './NativeCheckoutForm';
 
 type Item = {
   line: CartLine;
-  billing: 'monthly' | 'yearly' | 'one-time' | 'season' | 'advanced-season';
+  billing: 'monthly' | 'yearly' | 'one-time' | 'season' | 'advanced-season' | 'one-hour' | 'three-hours' | 'five-hours';
   listPrice?: number;
   discountAmount?: number;
   discountLabel?: string;
@@ -29,6 +33,9 @@ function itemKindLabel(line: CartLine, billing: Item['billing']) {
   }
   if (billing === 'season') return 'Coaching · Basic season';
   if (billing === 'advanced-season') return 'Coaching · Advanced season';
+  if (billing === 'one-hour') return '1:1 Coaching · 1 hour';
+  if (billing === 'three-hours') return '1:1 Coaching · 3 hours';
+  if (billing === 'five-hours') return '1:1 Coaching · 5 hours';
   if (billing === 'one-time') return 'Masterclass · One-time purchase';
   return `Masterclass · ${billing === 'monthly' ? 'Monthly' : 'Yearly'} subscription`;
 }
@@ -40,10 +47,9 @@ export function CheckoutPage() {
   const [premiumDiscount, setPremiumDiscount] = useState<PremiumDiscount>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [code, setCode] = useState('');
-  const [codeError, setCodeError] = useState('');
   const [paymentError, setPaymentError] = useState('');
   const [startingPayment, setStartingPayment] = useState(false);
+  const [clientSecret, setClientSecret] = useState('');
   const [authToken, setAuthToken] = useState('');
   const paymentsEnabled = process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === 'true';
   const selection = JSON.stringify(cart.lines.map((line) => ({ slug: line.id, billing: line.billing })));
@@ -57,6 +63,7 @@ export function CheckoutPage() {
     const controller = new AbortController();
     setLoading(true);
     setError('');
+    setClientSecret('');
     fetch('/api/checkout/quote', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}) },
@@ -98,11 +105,10 @@ export function CheckoutPage() {
       const user = currentUser();
       if (!user) throw new Error('Sign in to continue to payment.');
       const response = await fetch('/api/payments/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` }, body: JSON.stringify({ items: JSON.parse(selection) }) });
-      const result = await response.json() as { url?: string; message?: string };
-      if (!response.ok || !result.url) throw new Error(result.message || 'Payment is unavailable right now.');
-      const destination = new URL(result.url);
-      if (destination.protocol !== 'https:' || destination.hostname !== 'checkout.stripe.com') throw new Error('Payment is unavailable right now.');
-      window.location.assign(destination.href);
+      const result = await response.json() as { clientSecret?: string; message?: string };
+      if (!response.ok || !result.clientSecret) throw new Error(result.message || 'Payment is unavailable right now.');
+      setClientSecret(result.clientSecret);
+      setStartingPayment(false);
     } catch (reason) {
       setPaymentError(reason instanceof Error ? reason.message : 'Payment is unavailable right now.');
       setStartingPayment(false);
@@ -177,9 +183,19 @@ export function CheckoutPage() {
                 )}
               </div>
             ) : (
-              <div className="checkout-card checkout-empty">
-                <p>Your cart is empty.</p>
-                <Button href="/">Explore masterclasses</Button>
+              <div className="checkout-card checkout-empty" role="status">
+                <div className="checkout-empty__art" aria-hidden="true">
+                  <img src={siteAsset('/assets/containers/cart-empty.png')} alt="" />
+                </div>
+                <div className="checkout-empty__content">
+                  <p className="checkout-empty__eyebrow">Ready when you are</p>
+                  <h2>Your next level starts here.</h2>
+                  <p className="checkout-empty__description">
+                    Learn from Fortnite pros, sharpen your game, and turn your next session into progress.
+                  </p>
+                  <Button href="/" trailingIcon={<ArrowRight aria-hidden="true" />}>Explore masterclasses</Button>
+                  <p className="checkout-empty__note">Go at your own pace. Come back whenever you’re ready.</p>
+                </div>
               </div>
             )}
           </section>
@@ -225,32 +241,14 @@ export function CheckoutPage() {
                     <dd>{cartMoney(subtotal + (paymentsEnabled ? 0 : processingFee))}</dd>
                   </div>
                 </dl>
-                <form
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    setCodeError('Discount codes are not available yet.');
-                  }}
-                >
-                  <label htmlFor="discount-code">Discount code</label>
-                  <div className="checkout-code">
-                    <input
-                      id="discount-code"
-                      value={code}
-                      onChange={(event) => {
-                        setCode(event.target.value);
-                        setCodeError('');
-                      }}
-                      placeholder="Enter code..."
-                      aria-describedby={codeError ? 'code-error' : undefined}
-                    />
-                    <Button variant="secondary" type="submit" disabled={!code.trim()}>Apply</Button>
-                  </div>
-                  {codeError && <p className="checkout-error" id="code-error" role="alert">{codeError}</p>}
-                </form>
-                <Button className="checkout-pay" size="large" type="button" disabled={!paymentsEnabled || startingPayment || loading || !!error || !items.length} onClick={startPayment}>{startingPayment ? 'Opening payment…' : 'Continue to payment'}</Button>
-                {paymentError && <p className="checkout-error" role="alert">{paymentError}</p>}
-                <p className="checkout-muted checkout-payment-note">{paymentsEnabled ? 'The final amount is confirmed in Stripe Checkout.' : 'Payment is not connected yet.'}</p>
-                <p className="checkout-disclaimer">By using our services you accept our terms and privacy policy.</p>
+                {!clientSecret ? <>
+                  <Button className="checkout-pay" size="large" type="button" disabled={!paymentsEnabled || startingPayment || loading || !!error || !items.length} onClick={startPayment}>{startingPayment ? 'Preparing secure payment…' : 'Continue to payment'}</Button>
+                  {paymentError && <p className="checkout-error" role="alert">{paymentError}</p>}
+                  <p className="checkout-muted checkout-payment-note">{paymentsEnabled ? 'Payment details and promotion codes stay on this page.' : 'Payment is not connected yet.'}</p>
+                </> : <NativeCheckoutForm clientSecret={clientSecret} onComplete={() => setPaymentError('Payment submitted. Your access will appear as soon as Stripe confirms it.')} />}
+                <p className="checkout-disclaimer">
+                  By using our services you accept our <Link className="type-link" href="/terms">terms</Link> and <Link className="type-link" href="/privacy">privacy policy</Link>.
+                </p>
               </>
             )}
           </aside>

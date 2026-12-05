@@ -1,10 +1,9 @@
 'use client';
 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, Crosshair, Crown, Handshake, Target, Wrench, Brain, Globe2, CircleSlash2, Monitor, Gamepad2, Joystick, Keyboard, Swords, Shield, Minus } from 'lucide-react';
+import { ArrowLeft, Crosshair, Crown, Handshake, Globe2, CircleSlash2, Monitor, Gamepad2, Joystick, Keyboard, Swords, Shield, Minus } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import onboardingArt from '../../assets/containers/onboarding.png';
-import onboardingSky from '../../assets/containers/login-sky.jpg';
+import { siteAsset } from '../../lib/site-assets';
 import { AuthCard, AuthErrorToast, AuthPage } from '../../components/auth/AuthStage';
 import { authEase } from '../../components/auth/auth-motion';
 import { Button } from '../../components/ui/Button';
@@ -19,18 +18,17 @@ import { getFirebaseWebApp } from '../../lib/firebase-client';
 import { detectCountry } from '../../lib/profile/country';
 import { fortniteTrackerError, fortniteTrackerLinkHint, fortniteTrackerUrl } from '../../lib/profile/banner';
 import { competitiveOnboardingReady, competitiveOnboardingRequirementError, resumeOnboardingStepIndex } from '../../lib/profile/competitive-onboarding';
-import { roles, regions, skills, platforms, inputs, playstyles, languages, playtimeLabels, pingLabels, MIN_BIRTH_YEAR, MAX_BIRTH_YEAR, birthYearError, canonicalRegion, invalidBirthYear, parsePowerRanking } from '../../lib/profile/options';
+import { roles, regions, platforms, inputs, playstyles, languages, OTHER_LANGUAGE, sanitizeOtherLanguages, playtimeLabels, pingLabels, MIN_BIRTH_YEAR, MAX_BIRTH_YEAR, birthYearError, canonicalRegion, invalidBirthYear, parsePowerRanking } from '../../lib/profile/options';
 
 type Role = typeof roles[number];
-type Answers = { username: string; region: string; mainRole: Role | ''; secondaryRoles: string[]; strongSuit: string; powerRanking: string; trackerUrl: string; platform: string; input: string; playstyle: string; ping: string; preferredLanguage: string; otherLanguages: string[]; playtime: string; age: string };
-const initialAnswers: Answers = { username: '', region: '', mainRole: '', secondaryRoles: [], strongSuit: '', powerRanking: '', trackerUrl: '', platform: '', input: '', playstyle: '', ping: '', preferredLanguage: '', otherLanguages: [], playtime: '', age: '' };
+type Answers = { username: string; region: string; mainRole: Role | ''; secondaryRoles: string[]; strongSuit: string; powerRanking: string; trackerUrl: string; platform: string; input: string; playstyle: string; ping: string; preferredLanguage: string; otherLanguages: string[]; otherLanguage: string; playtime: string; age: string };
+const initialAnswers: Answers = { username: '', region: '', mainRole: '', secondaryRoles: [], strongSuit: '', powerRanking: '', trackerUrl: '', platform: '', input: '', playstyle: '', ping: '', preferredLanguage: '', otherLanguages: [], otherLanguage: '', playtime: '', age: '' };
 const steps = [
   { key: 'username', title: 'What should we call you?', copy: "Write your name on the map. That's how other players will know you on Path to Pro, and you can change it later." },
   { key: 'avatar', title: 'Profile picture', copy: 'Help teammates recognize you.' },
   { key: 'region', title: 'Where do you compete?', copy: 'Choose the region where you usually compete.', options: regions },
   { key: 'mainRole', title: "What's your main role?", copy: 'Choose the role you play best when your trio drops in.', options: roles },
   { key: 'secondaryRoles', title: 'What other roles can you play?', copy: 'Pick all that fit, or choose none.', options: [...roles, 'None'] },
-  { key: 'strongSuit', title: "What's your strong suit?", copy: 'Every player has something they bring to the game.', options: skills },
   { key: 'powerRanking', title: "What's your PR?", copy: 'Enter your power ranking from 0 to 100,000+.' },
   { key: 'trackerUrl', title: 'Link your Fortnite Tracker', copy: 'Paste your public Fortnite Tracker profile link so teammates can verify your PR.' },
   { key: 'platform', title: 'What do you play on?', copy: 'Choose the platform you compete on.', options: platforms },
@@ -38,12 +36,12 @@ const steps = [
   { key: 'playstyle', title: 'How would you describe your playstyle?', copy: 'Aggressive, safe, or either one works.', options: playstyles },
   { key: 'ping', title: "What's your usual ping in tournaments?", copy: 'Slide from 0 to 75+ milliseconds.' },
   { key: 'preferredLanguage', title: "What's your preferred language to speak?", copy: 'The language you want to call with teammates.', options: languages },
-  { key: 'otherLanguages', title: 'What other languages can you speak?', copy: 'Pick all that fit, or choose none.', options: [...languages, 'None'] },
+  { key: 'otherLanguages', title: 'What other languages can you speak?', copy: 'Pick all that fit, or choose none.', options: [...languages, OTHER_LANGUAGE, 'None'] },
   { key: 'playtime', title: 'How many hours do you play a day?', copy: 'Give us a sense of your usual time in game.' },
   { key: 'age', title: 'What year were you born?', copy: 'Scroll to select a year from 1996 to 2014.' },
 ] as const;
 const noSkipSteps = new Set(['username', 'region', 'mainRole', 'powerRanking', 'trackerUrl', 'age']);
-const icons: Record<string, ReactNode> = { IGL: <Crown />, Fragger: <Crosshair />, Support: <Handshake />, Aim: <Target />, Mechanics: <Wrench />, 'Game Sense': <Brain />, None: <CircleSlash2 />, PC: <Monitor />, PlayStation: <Gamepad2 />, Xbox: <Joystick />, 'Keyboard and mouse': <Keyboard />, Controller: <Gamepad2 />, Aggressive: <Swords />, Safe: <Shield />, "I don't mind": <Minus /> };
+const icons: Record<string, ReactNode> = { IGL: <Crown />, Fragger: <Crosshair />, Support: <Handshake />, None: <CircleSlash2 />, PC: <Monitor />, PlayStation: <Gamepad2 />, Xbox: <Joystick />, 'Keyboard and mouse': <Keyboard />, Controller: <Gamepad2 />, Aggressive: <Swords />, Safe: <Shield />, "I don't mind": <Minus /> };
 
 function answerStepValid(key: (typeof steps)[number]['key'], answers: Answers, uploadError: string) {
   switch (key) {
@@ -61,6 +59,8 @@ function answerStepValid(key: (typeof steps)[number]['key'], answers: Answers, u
       return !!fortniteTrackerUrl(answers.trackerUrl);
     case 'age':
       return answers.age !== '' && !invalidBirthYear(answers.age);
+    case 'otherLanguages':
+      return !answers.otherLanguages.includes(OTHER_LANGUAGE) || Boolean(answers.otherLanguage.trim());
     default:
       return true;
   }
@@ -83,8 +83,8 @@ function AnswerOption({ label, selected, multiple, onChange }: { label: string; 
   </label>;
 }
 
-function RoleSelection({ options, selected, multiple, onChange, compact = false, scroll = false }: { options: readonly string[]; selected: string[]; multiple: boolean; onChange: (value: string) => void; compact?: boolean; scroll?: boolean }) {
-  return <div className={`onboarding-options${compact ? ' onboarding-options--compact' : ''}${scroll ? ' onboarding-options--scroll' : ''}`}>{options.map((option) => <motion.div key={option} variants={{ hidden: { opacity: 0, y: 5 }, show: { opacity: 1, y: 0 } }}><AnswerOption label={option} selected={selected.includes(option)} multiple={multiple} onChange={() => onChange(option)} /></motion.div>)}</div>;
+function RoleSelection({ options, selected, multiple, onChange, compact = false, scroll = false, children }: { options: readonly string[]; selected: string[]; multiple: boolean; onChange: (value: string) => void; compact?: boolean; scroll?: boolean; children?: ReactNode }) {
+  return <div className={`onboarding-options${compact ? ' onboarding-options--compact' : ''}${scroll ? ' onboarding-options--scroll' : ''}`}>{options.map((option) => <motion.div key={option} variants={{ hidden: { opacity: 0, y: 5 }, show: { opacity: 1, y: 0 } }}><AnswerOption label={option} selected={selected.includes(option)} multiple={multiple} onChange={() => onChange(option)} /></motion.div>)}{children}</div>;
 }
 
 
@@ -223,7 +223,7 @@ export function OnboardingScreen() {
         const next = { ...previous };
         const fromServer: Partial<Answers> = {};
         for (const key of Object.keys(initialAnswers) as (keyof Answers)[]) {
-          const value = profile[key];
+          const value = profile[key as keyof typeof profile];
           const existing = next[key];
           const untouched = Array.isArray(existing) ? existing.length === 0 : !existing;
           if (untouched && value !== undefined && value !== null && value !== '') {
@@ -249,10 +249,19 @@ export function OnboardingScreen() {
   const [trioInvite, setTrioInvite] = useState<string | null>(null);
   const [availability, setAvailability] = useState<{ name: string; state: 'checking' | 'available' | 'taken' | 'unavailable' } | null>(null);
   const [checkingSubmit, setCheckingSubmit] = useState(false);
+  const [prConfirmationOpen, setPrConfirmationOpen] = useState(false);
   useEffect(() => {
     const queryInvite = new URLSearchParams(window.location.search).get('invite');
     setTrioInvite(queryInvite || readTrioInvite());
   }, []);
+  useEffect(() => {
+    if (!prConfirmationOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPrConfirmationOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [prConfirmationOpen]);
   async function checkUsername(name: string, signal?: AbortSignal) {
     try { await getAuth(getFirebaseWebApp()).authStateReady(); } catch { /* A device-only preview can still check availability. */ }
     const headers = currentUser() ? await accountAuthHeaders() : {};
@@ -286,6 +295,13 @@ export function OnboardingScreen() {
   const reduced = useReducedMotion() === true;
   const current = steps[step];
   const valid = answerStepValid(current.key, answers, uploadError);
+  const otherLanguageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (current.key !== 'otherLanguages' || !answers.otherLanguages.includes(OTHER_LANGUAGE)) return;
+    const frame = window.requestAnimationFrame(() => otherLanguageRef.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' }));
+    return () => window.cancelAnimationFrame(frame);
+  }, [answers.otherLanguages, current.key, reduced]);
 
   function choose(value: string) {
     setAnswers((previous) => {
@@ -298,7 +314,7 @@ export function OnboardingScreen() {
           : currentValues.includes(value)
             ? currentValues.filter((item) => item !== value)
             : [...currentValues.filter((item) => item !== 'None'), value];
-        return { ...previous, [current.key]: next };
+        return { ...previous, [current.key]: next, ...(current.key === 'otherLanguages' && !next.includes(OTHER_LANGUAGE) ? { otherLanguage: '' } : {}) };
       }
       return { ...previous, [current.key]: value };
     });
@@ -312,6 +328,7 @@ export function OnboardingScreen() {
     throw new Error('Username availability could not be checked. Try again.');
   }
   async function persistAnswers(next: Answers) {
+    const normalizedNext = { ...next, otherLanguages: sanitizeOtherLanguages(next.otherLanguages.map(language => language === OTHER_LANGUAGE ? next.otherLanguage : language), next.preferredLanguage) };
     const user = currentUser();
     if (user) await reserveUsername(next.username);
     const picture = !avatar ? undefined : user ? await uploadAvatar(avatar) : await new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.onerror = () => reject(new Error('Could not read picture')); reader.readAsDataURL(avatar); });
@@ -319,7 +336,7 @@ export function OnboardingScreen() {
     const trackerUrl = fortniteTrackerUrl(next.trackerUrl) || fortniteTrackerUrl(prior.trackerUrl) || '';
     // Keep existing non-empty answers when a step is left blank so re-onboarding does not wipe data.
     const stored: Record<string, unknown> = { ...prior };
-    for (const [key, value] of Object.entries({ ...next, trackerUrl, region: canonicalRegion(next.region) || next.region })) {
+    for (const [key, value] of Object.entries({ ...normalizedNext, trackerUrl, region: canonicalRegion(next.region) || next.region })) {
       if (Array.isArray(value)) stored[key] = value;
       else if (typeof value === 'string') {
         if (value.trim()) stored[key] = value;
@@ -380,8 +397,21 @@ export function OnboardingScreen() {
       next = { ...answers, trackerUrl };
       setAnswers(next);
     }
+    if (current.key === 'powerRanking') {
+      setPrConfirmationOpen(true);
+      return;
+    }
     if (step === steps.length - 1) { try { await persistAnswers(next); setRevealed(true); } catch (reason) { handleSaveError(reason); } return; }
     setDirection(1); setStep(step + 1);
+  }
+  function acceptPr() {
+    setPrConfirmationOpen(false);
+    setDirection(1);
+    setStep(step + 1);
+  }
+  function changePr() {
+    setPrConfirmationOpen(false);
+    window.setTimeout(() => document.getElementById('onboarding-power-ranking')?.focus(), 0);
   }
   function cleared(previous: Answers): Answers {
     if (noSkipSteps.has(current.key) || current.key === 'avatar') return previous;
@@ -389,7 +419,7 @@ export function OnboardingScreen() {
     const hasExisting = Array.isArray(existing) ? existing.length > 0 : Boolean(existing);
     // Preserve profile values that already exist for returning players; clear only blank new answers.
     if (hasExisting) return previous;
-    if (current.key === 'secondaryRoles' || current.key === 'otherLanguages') return { ...previous, [current.key]: [] };
+    if (current.key === 'secondaryRoles' || current.key === 'otherLanguages') return { ...previous, [current.key]: [], ...(current.key === 'otherLanguages' ? { otherLanguage: '' } : {}) };
     return { ...previous, [current.key]: '' };
   }
   async function skip() {
@@ -406,24 +436,25 @@ export function OnboardingScreen() {
     if (message === 'This username is already taken.') { setUploadError(''); setDirection(-1); setStep(0); setAvailability({ name: answers.username, state: 'taken' }); }
     else setUploadError(message);
   }
-  const options = 'options' in current ? current.options.filter((option) => current.key === 'secondaryRoles' ? option !== answers.mainRole : current.key === 'otherLanguages' ? option === 'None' || option !== answers.preferredLanguage : true) : [];
-  const selected = current.key === 'mainRole' ? [answers.mainRole] : current.key === 'secondaryRoles' ? answers.secondaryRoles : current.key === 'otherLanguages' ? answers.otherLanguages : current.key === 'strongSuit' ? [answers.strongSuit] : current.key === 'region' ? [answers.region] : current.key === 'platform' ? [answers.platform] : current.key === 'input' ? [answers.input] : current.key === 'playstyle' ? [answers.playstyle] : current.key === 'preferredLanguage' ? [answers.preferredLanguage] : [answers.playtime];
+  const options = 'options' in current ? current.options.filter((option) => current.key === 'secondaryRoles' ? option !== answers.mainRole : current.key === 'otherLanguages' ? option === 'None' || option === OTHER_LANGUAGE || option !== answers.preferredLanguage : true) : [];
+  const selected = current.key === 'mainRole' ? [answers.mainRole] : current.key === 'secondaryRoles' ? answers.secondaryRoles : current.key === 'otherLanguages' ? answers.otherLanguages : current.key === 'region' ? [answers.region] : current.key === 'platform' ? [answers.platform] : current.key === 'input' ? [answers.input] : current.key === 'playstyle' ? [answers.playstyle] : current.key === 'preferredLanguage' ? [answers.preferredLanguage] : [answers.playtime];
   const trackerProblem = current.key === 'trackerUrl' ? (answers.trackerUrl.trim() ? fortniteTrackerError(answers.trackerUrl) || fortniteTrackerLinkHint : 'Paste your Fortnite Tracker profile link to continue.') : '';
-  const error = uploadError || (touched && !valid ? current.key === 'username' ? usernameError(answers.username) : current.key === 'powerRanking' ? 'Enter your PR to continue.' : current.key === 'trackerUrl' ? trackerProblem : current.key === 'age' ? birthYearError : 'Choose an option to continue.' : undefined);
+  const error = uploadError || (touched && !valid ? current.key === 'username' ? usernameError(answers.username) : current.key === 'powerRanking' ? 'Enter your PR to continue.' : current.key === 'trackerUrl' ? trackerProblem : current.key === 'age' ? birthYearError : current.key === 'otherLanguages' ? 'Type the language you speak.' : 'Choose an option to continue.' : undefined);
   const availabilityState = availability?.name === answers.username ? availability.state : null;
   const usernameFeedback = answers.username && usernameError(answers.username) ? usernameError(answers.username) : availabilityState === 'checking' ? 'Checking availability…' : availabilityState === 'available' ? 'Username available.' : availabilityState === 'taken' ? 'This username is already taken.' : availabilityState === 'unavailable' ? 'Could not check availability. Try again.' : '';
-  const revealProfile = { username: answers.username, mainRole: answers.mainRole, secondaryRoles: answers.secondaryRoles.filter((role) => role !== 'None'), region: answers.region, country: detectCountry(), strongSuit: answers.strongSuit, powerRanking: answers.powerRanking, platform: answers.platform, input: answers.input, playstyle: answers.playstyle, ping: answers.ping, preferredLanguage: answers.preferredLanguage, otherLanguages: answers.otherLanguages.filter((language) => language !== 'None' && language !== answers.preferredLanguage), playtime: answers.playtime, avatarUrl: avatarUrl || initialAvatar };
+  const savedOtherLanguages = sanitizeOtherLanguages(answers.otherLanguages.map(language => language === OTHER_LANGUAGE ? answers.otherLanguage : language), answers.preferredLanguage);
+  const revealProfile = { username: answers.username, mainRole: answers.mainRole, secondaryRoles: answers.secondaryRoles.filter((role) => role !== 'None'), region: answers.region, country: detectCountry(), strongSuit: answers.strongSuit, powerRanking: answers.powerRanking, platform: answers.platform, input: answers.input, playstyle: answers.playstyle, ping: answers.ping, preferredLanguage: answers.preferredLanguage, otherLanguages: savedOtherLanguages, playtime: answers.playtime, avatarUrl: avatarUrl || initialAvatar };
 
   return <AuthPage className={`onboarding-page${revealed ? ' onboarding-page--revealed' : ''}`}>
     <AnimatePresence mode="wait">
       {!revealed ? <motion.div key="setup" className="onboarding-page__stage" exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : 0.2 }}>
-        <AuthCard titleId={titleId} art={{ src: onboardingArt, alt: 'Sunflower mascot checking a map next to a trail sign', background: onboardingSky }}>
+        <AuthCard titleId={titleId} art={{ src: siteAsset('/assets/containers/onboarding.png'), alt: 'Sunflower mascot checking a map next to a trail sign', background: siteAsset('/assets/containers/login-sky.jpg') }}>
           <form className="login-page__form onboarding-form" onSubmit={submit} autoComplete="off" noValidate>
             <div className="onboarding-form__top"><button className="onboarding-back" type="button" onClick={back} disabled={step === 0} aria-label="Go back to previous question"><ArrowLeft size={18} /> Back</button><span>{step + 1} / {steps.length}</span></div>
             <Progress step={step} />
             <div className={`onboarding-form__content${current.key === 'avatar' ? ' onboarding-form__content--avatar' : ''}`}><StepTransition step={step} direction={direction}>
               <motion.div variants={{ hidden: { opacity: 0, y: 5 }, show: { opacity: 1, y: 0 } }}><StepHeading title={current.title} id={titleId} focus={step > 0} /><p className="onboarding-page__copy">{current.copy}</p></motion.div>
-              {current.key === 'username' ? <><Input className="login-page__field" label="Username" name="username" placeholder="Username" autoComplete="username" autoCapitalize="off" spellCheck={false} value={answers.username} maxLength={20} aria-invalid={!!error || availabilityState === 'taken' || undefined} aria-describedby={`${errorId}-username`} onChange={(event) => { usernameRef.current = event.target.value; ++requestId.current; setAvailability(null); setTouched(false); setAnswers(previous => ({ ...previous, username: event.target.value })); }} /><p id={`${errorId}-username`} className={`onboarding-username-status${availabilityState === 'taken' || availabilityState === 'unavailable' || (answers.username && usernameError(answers.username)) ? ' is-error' : availabilityState === 'available' ? ' is-available' : ''}`} role="status" aria-live="polite">{usernameFeedback}</p></> : current.key === 'avatar' ? <AvatarPicker avatarUrl={avatarUrl || initialAvatar} onConfirm={setAvatar} onError={setUploadError} /> : current.key === 'trackerUrl' ? <><Input className="login-page__field" label="Fortnite Tracker profile URL" name="trackerUrl" type="url" inputMode="url" autoCapitalize="off" spellCheck={false} value={answers.trackerUrl} placeholder="https://fortnitetracker.com/fortnite/profile/epic/YourName" aria-invalid={!!error || undefined} aria-describedby={`${errorId}-tracker`} onChange={(event) => { setTouched(false); setAnswers(previous => ({ ...previous, trackerUrl: event.target.value })); }} /><p id={`${errorId}-tracker`} className="onboarding-username-status" role="status">Paste a fortnitetracker.com link that includes /profile/.</p></> : current.key === 'age' ? <YearWheel value={answers.age} onChange={(value) => setAnswers(previous => ({ ...previous, age: value }))} /> : current.key === 'powerRanking' ? <PrSlider className="login-page__field" value={answers.powerRanking} onChange={(value) => { setTouched(false); setAnswers(previous => ({ ...previous, powerRanking: value })); }} /> : current.key === 'playtime' ? <MarkedSlider label="Daily playtime" value={answers.playtime} labels={playtimeLabels} ends={['Under 1', '12+ hours']} empty="Choose your hours" onChange={(value) => setAnswers(previous => ({ ...previous, playtime: value }))} /> : current.key === 'ping' ? <MarkedSlider label="Tournament ping" value={answers.ping} labels={pingLabels} ends={['0 ms', '75+ ms']} empty="Choose your ping" onChange={(value) => setAnswers(previous => ({ ...previous, ping: value }))} /> : <fieldset className="onboarding-fieldset" aria-describedby={error ? errorId : undefined}><legend className="sr-only">{current.title}</legend><RoleSelection options={options} selected={selected} multiple={current.key === 'secondaryRoles' || current.key === 'otherLanguages'} onChange={choose} compact={current.key === 'region' || current.key === 'preferredLanguage' || current.key === 'otherLanguages'} scroll={current.key === 'preferredLanguage' || current.key === 'otherLanguages'} /></fieldset>}
+              {current.key === 'username' ? <><Input className="login-page__field" label="Username" name="username" placeholder="Username" autoComplete="username" autoCapitalize="off" spellCheck={false} value={answers.username} maxLength={20} aria-invalid={!!error || availabilityState === 'taken' || undefined} aria-describedby={`${errorId}-username`} onChange={(event) => { usernameRef.current = event.target.value; ++requestId.current; setAvailability(null); setTouched(false); setAnswers(previous => ({ ...previous, username: event.target.value })); }} /><p id={`${errorId}-username`} className={`onboarding-username-status${availabilityState === 'taken' || availabilityState === 'unavailable' || (answers.username && usernameError(answers.username)) ? ' is-error' : availabilityState === 'available' ? ' is-available' : ''}`} role="status" aria-live="polite">{usernameFeedback}</p></> : current.key === 'avatar' ? <AvatarPicker avatarUrl={avatarUrl || initialAvatar} onConfirm={setAvatar} onError={setUploadError} /> : current.key === 'trackerUrl' ? <><Input className="login-page__field" label="Fortnite Tracker profile URL" name="Fortnite Tracker profile URL" type="url" inputMode="url" autoCapitalize="off" spellCheck={false} value={answers.trackerUrl} placeholder="https://fortnitetracker.com/fortnite/profile/epic/YourName" aria-invalid={!!error || undefined} aria-describedby={`${errorId}-tracker`} onChange={(event) => { setTouched(false); setAnswers(previous => ({ ...previous, trackerUrl: event.target.value })); }} /><p id={`${errorId}-tracker`} className="onboarding-username-status" role="status">Paste a fortnitetracker.com link that includes /profile/.</p></> : current.key === 'age' ? <YearWheel value={answers.age} onChange={(value) => setAnswers(previous => ({ ...previous, age: value }))} /> : current.key === 'powerRanking' ? <PrSlider id="onboarding-power-ranking" className="login-page__field" value={answers.powerRanking} onChange={(value) => { setTouched(false); setAnswers(previous => ({ ...previous, powerRanking: value })); }} /> : current.key === 'playtime' ? <MarkedSlider label="Daily playtime" value={answers.playtime} labels={playtimeLabels} ends={['Under 1', '12+ hours']} empty="Choose your hours" onChange={(value) => setAnswers(previous => ({ ...previous, playtime: value }))} /> : current.key === 'ping' ? <MarkedSlider label="Tournament ping" value={answers.ping} labels={pingLabels} ends={['0 ms', '75+ ms']} empty="Choose your ping" onChange={(value) => setAnswers(previous => ({ ...previous, ping: value }))} /> : <fieldset className="onboarding-fieldset" aria-describedby={error ? errorId : undefined}><legend className="sr-only">{current.title}</legend><RoleSelection options={options} selected={selected} multiple={current.key === 'secondaryRoles' || current.key === 'otherLanguages'} onChange={choose} compact={current.key === 'region' || current.key === 'preferredLanguage' || current.key === 'otherLanguages'} scroll={current.key === 'preferredLanguage' || current.key === 'otherLanguages'}>{current.key === 'otherLanguages' && answers.otherLanguages.includes(OTHER_LANGUAGE) && <AnimatePresence initial={false}><motion.div ref={otherLanguageRef} className="onboarding-other-language" initial={reduced ? false : { height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={reduced ? { height: 0, opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: reduced ? 0 : .2, ease: authEase }}><Input className="onboarding-other-language__field" label="Other language" name="otherLanguage" placeholder="Type a language" maxLength={40} value={answers.otherLanguage} aria-invalid={touched && !answers.otherLanguage.trim() || undefined} onChange={(event) => { setTouched(false); setAnswers(previous => ({ ...previous, otherLanguage: event.target.value })); }} /></motion.div></AnimatePresence>}</RoleSelection></fieldset>}
             </StepTransition></div>
             <div className="onboarding-actions">
               <div className="onboarding-actions__continue"><Button type="submit" size="large" className="onboarding-page__submit" disabled={current.key === 'username' && (checkingSubmit || availabilityState === 'checking' || availabilityState === 'taken')}>Continue</Button></div>
@@ -437,6 +468,27 @@ export function OnboardingScreen() {
         </div>
         <motion.div className="profile-reveal__footer" initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, delay: reduced ? 0 : 0.65 }}><h1 id="profile-reveal-title">Your player card is ready.</h1><p>{trioInvite && savedToAccount ? 'Your profile is saved and your trio invitation is accepted.' : savedToAccount ? 'Your profile is saved to your account.' : 'Your profile is saved on this device as a preview.'}</p><Button href={trioInvite && savedToAccount ? '/trio' : '/discover'} size="large">{trioInvite && savedToAccount ? 'Open your trio' : 'Continue to Discover'}</Button><button type="button" className="profile-reveal__edit" onClick={() => { setRevealed(false); setDirection(-1); }}>Back to your answers</button></motion.div>
       </motion.section>}
+    </AnimatePresence>
+    <AnimatePresence>
+      {prConfirmationOpen && <motion.div className="onboarding-confirmation" role="presentation" initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduced ? { opacity: 0 } : { opacity: 0 }}>
+        <motion.div className="onboarding-confirmation__panel" role="dialog" aria-modal="true" aria-labelledby="onboarding-confirmation-title" aria-describedby="onboarding-confirmation-copy" initial={reduced ? false : { opacity: 0, y: 12, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }} onKeyDown={(event) => {
+          if (event.key !== 'Tab') return;
+          const buttons = Array.from(event.currentTarget.querySelectorAll('button'));
+          if (buttons.length < 2) return;
+          const first = buttons[0];
+          const last = buttons[buttons.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }}>
+          <h2 id="onboarding-confirmation-title">Confirm your PR</h2>
+          <div className="onboarding-confirmation__score" aria-label={`${answers.powerRanking} PR`}><strong>{answers.powerRanking}</strong><span>PR</span></div>
+          <p id="onboarding-confirmation-copy">This number will appear on your player profile so teammates can compare PR accurately.</p>
+          <div className="onboarding-confirmation__actions">
+            <Button type="button" variant="secondary" size="large" onClick={changePr}>Edit PR</Button>
+            <Button type="button" size="large" autoFocus onClick={acceptPr}>Confirm PR</Button>
+          </div>
+        </motion.div>
+      </motion.div>}
     </AnimatePresence>
     <AuthErrorToast id={errorId} message={error} />
   </AuthPage>;

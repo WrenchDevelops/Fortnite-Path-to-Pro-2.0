@@ -9,6 +9,7 @@ export type LocalProfile = {
   about?: string;
   avatar?: string;
   banner?: string;
+  bannerPosition?: string;
   country?: string;
   region?: string;
   mainRole?: string;
@@ -20,6 +21,7 @@ export type LocalProfile = {
   ping?: string;
   preferredLanguage?: string;
   otherLanguages?: string[];
+  otherLanguage?: string;
   playtime?: string;
   age?: string;
   powerRanking?: string;

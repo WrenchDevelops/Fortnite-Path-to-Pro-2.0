@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } 
 import { CircleAlert } from 'lucide-react';
 import type { ComponentPropsWithoutRef, PointerEvent, ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
-import logoUrl from '../../assets/path-to-pro-logo.png';
+import { siteAsset } from '../../lib/site-assets';
 import { authEase, enterItem, enterParent, pressSpring } from './auth-motion';
 import './auth-stage.css';
 
@@ -165,7 +165,7 @@ export function AuthPage({ className, children, embedded = false }: { className?
     <Tag className={clsx('login-page', embedded && 'login-page--embedded', className)}>
       {embedded ? null : (
         <a className="login-page__brand" href="/">
-          <Image className="login-page__brand-mark" src={logoUrl} alt="" width={40} height={40} priority />
+          <Image className="login-page__brand-mark" src={siteAsset('/assets/path-to-pro-logo.png')} alt="" width={40} height={40} priority />
           <span>Path to Pro</span>
         </a>
       )}

@@ -4,8 +4,7 @@ import { ArrowRight, Check, Eye, EyeOff } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import loginArt from '../../assets/containers/login.png';
-import loginSky from '../../assets/containers/login-sky.jpg';
+import { siteAsset } from '../../lib/site-assets';
 import { Button } from '../../components/ui/Button';
 import { Input, PasswordInput } from '../../components/ui/Input';
 import { AuthCard, AuthErrorToast, AuthForm, AuthItem, AuthPage, AuthPress, AuthTap } from '../../components/auth/AuthStage';
@@ -18,7 +17,7 @@ const providers = [
   { id: 'google', name: 'Google', Mark: GoogleMark },
   { id: 'discord', name: 'Discord', Mark: DiscordMark },
   { id: 'twitch', name: 'Twitch', Mark: TwitchMark },
-  { id: 'x', name: 'X', Mark: XMark },
+  { id: 'x', name: 'Twitter', Mark: XMark },
 ] as const;
 
 type Mode = 'login' | 'create';
@@ -161,10 +160,10 @@ export function LoginScreen({ initialMode = 'login', initialInvite, embedded = f
       <AuthCard
         titleId={title}
         art={{
-          src: loginArt,
+          src: siteAsset('/assets/containers/login.png'),
           video: 'https://assets.fortnitepathtopro.com/fp2p2.0/sunflower-animation-butterfly-restored.webm',
           alt: 'Path to Pro sunflower mascot on a floating island',
-          background: loginSky,
+          background: siteAsset('/assets/containers/login-sky.jpg'),
         }}
       >
         <AuthForm onSubmit={submit} onChange={clearError} noValidate autoComplete="off">

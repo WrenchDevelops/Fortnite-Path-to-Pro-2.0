@@ -11,6 +11,7 @@ export type PaymentRecord = {
   stripeSubscriptionId?: string;
   expiresAt?: number | null;
   accessEndsAt?: number | null;
+  gracePeriodEndsAt?: number | null;
 };
 
 const rank: Record<AccessState, number> = { none: 0, expired: 1, subscribed: 2, owned: 3, trio: 3 };
@@ -24,6 +25,8 @@ function interpret(payment: PaymentRecord, now: number): AccessState {
   const revoked = ['expired', 'revoked', 'canceled', 'incomplete', 'incomplete_expired', 'unpaid', 'paused'].includes(lifecycle);
   const ends = payment.expiresAt ?? payment.accessEndsAt ?? null;
   const ended = typeof ends === 'number' && ends <= now;
+  const graceEnds = payment.gracePeriodEndsAt ?? null;
+  const inGracePeriod = lifecycle === 'past_due' && typeof graceEnds === 'number' && graceEnds > now;
   const trio = payment.roomType === 'trio';
   if (payment.entitlementKind === 'manual_grant') {
     if (revoked || ended) return 'expired';
@@ -36,7 +39,8 @@ function interpret(payment: PaymentRecord, now: number): AccessState {
     return trio ? 'trio' : 'owned';
   }
   const subscription = Boolean(payment.stripeSubscriptionId) || lifecycle === 'active' || lifecycle === 'trialing';
-  if (revoked || (ended && subscription)) return 'expired';
+  if (revoked || (ended && subscription && !inGracePeriod)) return 'expired';
+  if (inGracePeriod) return trio ? 'trio' : 'subscribed';
   if (subscription && !ended) return trio ? 'trio' : 'subscribed';
   return 'none';
 }

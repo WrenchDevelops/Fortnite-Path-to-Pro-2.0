@@ -12,18 +12,21 @@ type Trio = { id: string; role: 'owner' | 'member' | 'invited'; locked: boolean;
 
 export function TrioDashboard() {
   const [trios, setTrios] = useState<Trio[]>([]);
+  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const load = useCallback(async () => {
     const user = currentUser();
-    if (!user) return;
+    if (!user) { setLoading(false); return; }
+    setLoading(true);
     const response = await fetch('/api/payments/trio', { headers: { Authorization: `Bearer ${await user.getIdToken()}` }, cache: 'no-store' });
     if (!response.ok) throw new Error('Could not load your trio.');
     setTrios((await response.json() as { trios: Trio[] }).trios);
+    setLoading(false);
   }, []);
   useEffect(() => {
-    try { return onAuthStateChanged(getAuth(getFirebaseWebApp()), user => { if (user) load().catch(() => setError('Could not load your trio.')); else setTrios([]); }); }
+    try { return onAuthStateChanged(getAuth(getFirebaseWebApp()), user => { if (user) load().catch(() => { setLoading(false); setError('Could not load your trio.'); }); else { setTrios([]); setLoading(false); } }); }
     catch { return undefined; }
   }, [load]);
   async function confirm(trioId: string) {
@@ -42,6 +45,7 @@ export function TrioDashboard() {
   const userId = currentUser()?.uid;
   const locked = trios.find(trio => trio.locked);
   const pending = trios.find(trio => !trio.locked && trio.role !== 'invited');
+  if (loading) return <div className="app-page-frame trio-page" aria-busy="true"><div className="trio-page__scroll"><div className="trio-empty"><UsersRound size={32} aria-hidden="true" /><p className="trio-eyebrow">Trio HQ</p><h1>Loading your trio…</h1><p>Checking your roster and shared access.</p></div></div></div>;
   if (!locked && !pending) return <div className="app-page-frame trio-page"><div className="trio-page__scroll"><div className="trio-empty"><UsersRound size={32} aria-hidden="true" /><p className="trio-eyebrow">Trio HQ</p><h1>Lock in your trio</h1><p>Build a three-player roster, get every confirmation, and unlock a shared space for your team.</p><Button href="/settings/memberships">Manage your trio</Button></div></div></div>;
   const trio = locked || pending!;
   const members = trio.memberProfiles || [];

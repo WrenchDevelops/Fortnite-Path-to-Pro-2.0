@@ -87,6 +87,21 @@
   white-space: nowrap;
 }
 
+.account-link__name--loading {
+  color: transparent;
+  min-inline-size: 5.5rem;
+  border-radius: 4px;
+  background: linear-gradient(100deg, var(--color-input) 20%, var(--color-hover) 50%, var(--color-input) 80%);
+  background-size: 200% 100%;
+  animation: account-link-shimmer 1.5s linear infinite;
+}
+
+@keyframes account-link-shimmer { to { background-position: -200% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .account-link__name--loading { animation: none; }
+}
+
 @media (max-width: 639px) {
   .account-link__name { max-inline-size: 6.5rem; }
 }

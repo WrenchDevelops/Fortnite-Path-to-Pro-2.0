@@ -5,10 +5,9 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Bell, Compass, CornerRightDown, MessageSquare, Search, ShoppingCart, User, UsersRound } from 'lucide-react';
 import { useEffect, useState, type ReactNode, type RefObject } from 'react';
-import logoUrl from '../../assets/path-to-pro-logo.png';
+import { siteAsset } from '../../lib/site-assets';
 import { categories, type CategorySlug } from '../../lib/categories';
 import { getFirebaseWebApp } from '../../lib/firebase-client';
-import { siteAsset } from '../../lib/site-assets';
 import { useDiscoverySearch } from '../search/discovery-search';
 import { AccountMenu } from './AccountMenu';
 import { useCart } from './use-cart';
@@ -30,16 +29,22 @@ export function AppSidebar({drawer, signedIn, authReady, avatar, buttons, onTogg
   ...(signedIn ? [{key:'chat' as const, label:'Chat', icon:<MessageSquare className="icon"/>}, {key:'notifications' as const, label:'Notifications', icon:<Bell className="icon"/>}] : []),
   {key:'cart', label:'Cart', icon:<ShoppingCart className="icon"/>},
  ];
- return <aside className="app-rail"><Link className="app-brand" href="/discover"><Image className="app-brand__mark" src={logoUrl} alt="" width={36} height={36} priority/><span className="app-brand__text"><span className="app-brand__name">Path to Pro</span><span className="app-brand__version">2.0</span></span></Link><nav className="app-rail__nav" aria-label="Primary"><ul className="app-rail__list">
+ return <aside className="app-rail"><Link className="app-brand" href="/discover"><Image className="app-brand__mark" src={siteAsset('/assets/path-to-pro-logo.png')} alt="" width={36} height={36} priority/><span className="app-brand__text"><span className="app-brand__name">Path to Pro</span><span className="app-brand__version">2.0</span></span></Link><nav className="app-rail__nav" aria-label="Primary"><ul className="app-rail__list">
   <RailLink href="/discover" label="Discovery" icon={<Compass className="icon"/>} current={current('/discover')}/>
   {visiting ? <CourseChild slug={visiting} pathname={pathname} /> : null}
-  {subscriptions.map((slug) => <OwnedCourse key={slug} slug={slug} pathname={pathname} />)}
+  {signedIn && !coursesReady ? <CourseRailSkeleton /> : subscriptions.map((slug) => <OwnedCourse key={slug} slug={slug} pathname={pathname} />)}
   {signedIn && <RailLink href="/trio" label="My trio" icon={<UsersRound className="icon"/>} current={current('/trio')}/>} 
   <li className="app-rail__spacer" aria-hidden="true"/>
   <li><button className="app-rail__link" type="button" aria-expanded={open} aria-keyshortcuts="Control+K Meta+K" aria-current={current('/search') ? 'page' : undefined} onClick={() => openSearch()}><span className="app-rail__icon" aria-hidden="true"><Search className="icon"/></span><span className="app-rail__label">Search</span></button></li>
   {controls.map(item => { const count = item.key === 'chat' ? chatCount : item.key === 'notifications' ? notificationCount : cartCount; const name = item.key === 'cart' ? (count ? `Cart, ${count} ${count === 1 ? 'item' : 'items'}` : 'Cart') : (count ? `${item.label}, ${count} unread` : item.label); return <li key={item.key}><button ref={buttons[item.key]} className="app-rail__link" type="button" aria-label={name} aria-expanded={drawer === item.key} aria-controls={`${item.key}-panel`} onClick={() => onToggle(item.key)}><span className="app-rail__icon inbox-nav-icon" aria-hidden="true">{item.icon}{count > 0 && <span className="inbox-nav-count">{count > 99 ? '99+' : count}</span>}</span><span className="app-rail__label">{item.label}</span></button></li>; })}
-  {signedIn ? <li><AccountMenu avatar={avatar} current={current('/account')} /></li> : <RailLink href="/account" label="Account" icon={<span className="app-rail__avatar"><User className="icon"/></span>} current={current('/account')}/>}
+  {!authReady ? <li className="app-rail__loading-account" aria-hidden="true"><span className="app-rail__link"><span className="app-rail__icon"><span className="app-rail__avatar app-rail__avatar--skeleton" /></span><span className="app-rail__label">Account</span></span></li> : signedIn ? <li><AccountMenu avatar={avatar} current={current('/account')} /></li> : <RailLink href="/account" label="Account" icon={<span className="app-rail__avatar"><User className="icon"/></span>} current={current('/account')}/>}
  </ul></nav></aside>;
+}
+
+function CourseRailSkeleton() {
+ return <>
+  {Array.from({ length: 3 }, (_, index) => <li className="app-rail__owned app-rail__loading-course" key={index} aria-hidden="true"><span className="app-rail__link"><span className="app-rail__icon"><span className="app-rail__owned-mark app-rail__owned-mark--skeleton" /></span><span className="app-rail__label"><span className="app-rail__text-skeleton" /></span></span></li>)}
+ </>;
 }
 
 const courseShortcut: Record<CategorySlug, { label: string; href: string; mark: string }> = {

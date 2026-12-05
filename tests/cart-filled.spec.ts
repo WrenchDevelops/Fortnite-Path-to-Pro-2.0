@@ -53,6 +53,16 @@ test('a masterclass or premium uses the seller cart', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Cart', exact: true })).toBeVisible();
 });
 
+test('explore products opens search with Masterclass selected', async ({ page }) => {
+  await page.goto('/discover');
+  await page.getByRole('button', { name: 'Cart', exact: true }).click();
+  const cart = page.locator('#cart-panel');
+  await cart.getByRole('button', { name: 'Explore products' }).click();
+  const search = page.getByRole('dialog', { name: 'Search Path to Pro' });
+  await expect(search.getByRole('combobox', { name: 'Search Path to Pro' })).toBeFocused();
+  await expect(search.getByRole('tab', { name: 'Masterclass' })).toHaveAttribute('aria-selected', 'true');
+});
+
 test('add to cart opens a masterclass in the seller cart', async ({ page }) => {
   await page.goto('/beginner');
   const add = page.getByRole('button', { name: 'Add to cart' });

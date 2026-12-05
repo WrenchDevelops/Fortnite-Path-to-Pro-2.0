@@ -153,6 +153,16 @@
 .onboarding-actions__continue { flex: 1; min-width: 0; }
 .onboarding-actions__skip { flex: none; overflow: hidden; }
 .avatar-upload__skip.ui-button { --button-height: var(--height-input); margin-left: .5rem; padding-inline: 1rem; white-space: nowrap; }
+.onboarding-confirmation { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgb(3 3 6 / 78%); backdrop-filter: blur(6px); }
+.onboarding-confirmation__panel { width: min(100%, 26rem); padding: 1.5rem; border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-canvas); box-shadow: 0 24px 80px rgb(0 0 0 / 58%); }
+.onboarding-confirmation h2 { margin: 0; color: var(--color-primary); font: 600 1.5rem/1.25 var(--font-heading); letter-spacing: -.025em; }
+.onboarding-confirmation__score { display: flex; align-items: baseline; justify-content: center; gap: .5rem; min-height: 5rem; margin-top: 1.25rem; padding: .75rem 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-panel); color: var(--color-accent); }
+.onboarding-confirmation__score strong { color: var(--color-accent); font: 600 2.5rem/1 var(--font-heading); letter-spacing: -.04em; }
+.onboarding-confirmation__score span { color: var(--color-accent); font: 600 .8125rem/1 var(--font-body); letter-spacing: .12em; text-transform: uppercase; }
+.onboarding-confirmation__panel > p { margin: .875rem 0 0; color: var(--color-secondary); font-size: var(--type-secondary); line-height: 1.5; }
+.onboarding-confirmation__actions { display: grid; grid-template-columns: 1fr 1.2fr; gap: .75rem; margin-top: 1.25rem; }
+.onboarding-confirmation__actions .ui-button { width: 100%; }
+@media (width < 480px) { .onboarding-confirmation__panel { padding: 1.25rem; } .onboarding-confirmation__actions { grid-template-columns: 1fr 1.2fr; } }
  .avatar-crop { width: min(calc(100vw - 2rem), 28rem); max-height: calc(100dvh - 2rem); padding: 1.5rem; border: 1px solid var(--color-border); border-radius: 16px; background: var(--color-canvas); color: var(--color-primary); box-shadow: 0 24px 80px rgb(0 0 0 / 55%); }
 .avatar-crop::backdrop { background: rgb(0 0 0 / 75%); }
 .avatar-crop__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
@@ -179,6 +189,8 @@
 @media (prefers-reduced-motion: reduce) { .avatar-crop__controls input::-webkit-slider-thumb { transition: none; } }
 .avatar-crop__buttons { display: grid; grid-template-columns: 1fr 1.5fr; gap: .75rem; margin-top: 1.25rem; }
 .avatar-crop__buttons .ui-button { width: 100%; }
+.avatar-crop--banner { width: min(calc(100vw - 2rem), 44rem); }
+.avatar-crop--banner .avatar-crop__preview { width: min(100%, 40rem); aspect-ratio: 3.2; border-radius: var(--radius-card); }
 @media (height < 700px) { .avatar-crop__stage { padding: .75rem; } .avatar-crop__preview { width: min(10rem, 44vw); } .avatar-crop__controls { gap: .2rem; } }
 @media (width < 1100px) { .onboarding-form__content--avatar > div > div { min-height: 22rem; } }
 @media (prefers-reduced-motion: reduce) { .avatar-upload__preview, .avatar-upload__hover { transition: none; } }
@@ -234,6 +246,12 @@
 /* Compact region rows; retain a generous touch target on coarse pointers. */
 .onboarding-options--compact .onboarding-option { min-height: 2rem; padding-block: .25rem; }
 @media (pointer: coarse) { .onboarding-options--compact .onboarding-option { min-height: 2.75rem; } }
+.onboarding-other-language { margin-top: .5rem; padding-top: .75rem; border-top: 1px solid var(--color-border); }
+.onboarding-other-language__field { margin: 0; }
+.onboarding-other-language__field .type-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.onboarding-other-language__field .ui-field__input { min-height: 2.75rem; padding-inline: 1rem; border-color: var(--color-border-control); background: var(--color-panel); box-shadow: none; }
+.onboarding-other-language__field .ui-field__input:hover { background: var(--color-input); }
+.onboarding-other-language__field .ui-field__input:focus-visible { background: var(--color-input); }
 .onboarding-option.is-selected,
 .onboarding-options--compact .onboarding-option.is-selected,
 .onboarding-options--compact .onboarding-option.is-selected:hover { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }

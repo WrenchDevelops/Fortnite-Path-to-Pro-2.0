@@ -22,8 +22,8 @@ async function subscriptionForPayment(stripe: ReturnType<typeof stripeClient>, p
   return [...subscriptions];
 }
 
-export function subscriptionAccess(status: string): 'active' | 'expired' {
-  return status === 'active' || status === 'trialing' ? 'active' : 'expired';
+export function subscriptionAccess(status: string, gracePeriodEndsAt: number | null = null, now = Date.now()): 'active' | 'expired' {
+  return status === 'active' || status === 'trialing' || (status === 'past_due' && !!gracePeriodEndsAt && gracePeriodEndsAt > now) ? 'active' : 'expired';
 }
 
 async function persist(event: Stripe.Event, updates: Update[]) {
@@ -42,7 +42,7 @@ async function persist(event: Stripe.Event, updates: Update[]) {
   });
 }
 
-function subscriptionUpdates(uid: string, subscription: Stripe.Subscription, items: Item[]): Update[] {
+function subscriptionUpdates(uid: string, subscription: Stripe.Subscription, items: Item[], gracePeriodEndsAt?: number | null): Update[] {
   const db = getFirestore(getFirebaseAdminApp());
   if (subscription.items.has_more) throw new Error('Subscription has too many items.');
   const activeItems = subscription.items.data.map(stripeItem => {
@@ -58,7 +58,19 @@ function subscriptionUpdates(uid: string, subscription: Stripe.Subscription, ite
   return [...removed, ...activeItems.map(({ entry, stripeItem }) => {
     return {
       ref: db.collection('users').doc(uid).collection('payments').doc(`stripe_${subscription.id}_${stripeItem.price.id}`),
-      value: { courseId: entry.courseId, entitlementKind: 'subscription', reconciliationStatus: 'confirmed', lifecycleStatus: subscriptionAccess(subscription.status), stripeStatus: subscription.status, stripeSubscriptionId: subscription.id, stripePriceId: stripeItem.price.id, accessEndsAt: stripeItem.current_period_end * 1000, cancelAtPeriodEnd: subscription.cancel_at_period_end, source: 'stripe-v2' },
+      value: {
+        courseId: entry.courseId,
+        entitlementKind: 'subscription',
+        reconciliationStatus: 'confirmed',
+        lifecycleStatus: subscriptionAccess(subscription.status, gracePeriodEndsAt),
+        stripeStatus: subscription.status,
+        stripeSubscriptionId: subscription.id,
+        stripePriceId: stripeItem.price.id,
+        accessEndsAt: stripeItem.current_period_end * 1000,
+        ...(gracePeriodEndsAt === undefined ? {} : { gracePeriodEndsAt }),
+        cancelAtPeriodEnd: subscription.cancel_at_period_end,
+        source: 'stripe-v2',
+      },
     };
   })];
 }
@@ -68,6 +80,51 @@ function currentSubscriptionItems(subscription: Stripe.Subscription): Item[] {
     const entry = configuredPrice(stripeItem.price.id, stripeItem.price.unit_amount, stripeItem.price.currency, stripeItem.price.recurring?.interval ?? null);
     if (!entry.interval) throw new Error('Subscription price is not recognized.');
     return { key: entry.key, priceId: stripeItem.price.id, courseId: entry.courseId, interval: entry.interval };
+  });
+}
+
+/**
+ * Older website records predate paymentSubscriptions. Keep their existing
+ * documents synchronized directly by their persisted Stripe subscription ID,
+ * including when a subscription is shared across more than one user record.
+ */
+async function legacySubscriptionUpdates(
+  db: ReturnType<typeof getFirestore>,
+  subscription: Stripe.Subscription,
+  gracePeriodEndsAt?: number | null,
+): Promise<Update[]> {
+  const active = subscription.items.data.map(stripeItem => {
+    const entry = configuredPrice(stripeItem.price.id, stripeItem.price.unit_amount, stripeItem.price.currency, stripeItem.price.recurring?.interval ?? null);
+    if (!entry.interval || stripeItem.quantity !== 1 || stripeItem.price.recurring?.interval_count !== 1) throw new Error('Subscription price is not recognized.');
+    return { entry, stripeItem };
+  });
+  const snapshot = await db.collectionGroup('payments').where('stripeSubscriptionId', '==', subscription.id).get();
+  return snapshot.docs.flatMap(doc => {
+    const user = doc.ref.parent.parent;
+    const data = doc.data();
+    if (user?.parent?.id !== 'users' || data.entitlementKind === 'manual_grant' || data.entitlementKind === 'one_time') return [];
+    const priceId = typeof data.stripePriceId === 'string' ? data.stripePriceId : '';
+    const candidates = active.filter(item => priceId ? item.stripeItem.price.id === priceId : item.entry.courseId === data.courseId);
+    const current = candidates.length === 1 ? candidates[0] : null;
+    if (priceId && !current) {
+      return [{ ref: doc.ref, value: { lifecycleStatus: 'expired', stripeStatus: 'item_removed', source: data.source || 'legacy-stripe-v2' } }];
+    }
+    if (!current) throw new Error('A legacy subscription entitlement could not be matched to its current Stripe item.');
+    if (typeof data.courseId === 'string' && data.courseId !== current.entry.courseId) throw new Error('A legacy subscription entitlement does not match its Stripe price.');
+    return [{
+      ref: doc.ref,
+      value: {
+        courseId: current.entry.courseId,
+        entitlementKind: 'subscription',
+        lifecycleStatus: subscriptionAccess(subscription.status, gracePeriodEndsAt),
+        stripeStatus: subscription.status,
+        stripePriceId: current.stripeItem.price.id,
+        accessEndsAt: current.stripeItem.current_period_end * 1000,
+        ...(gracePeriodEndsAt === undefined ? {} : { gracePeriodEndsAt }),
+        cancelAtPeriodEnd: subscription.cancel_at_period_end,
+        source: data.source || 'legacy-stripe-v2',
+      },
+    }];
   });
 }
 
@@ -114,12 +171,21 @@ export async function syncStripeEvent(event: Stripe.Event) {
       ? (event.data.object as Stripe.Subscription).id
       : id((await stripe.invoices.retrieve((event.data.object as Stripe.Invoice).id)).parent?.subscription_details?.subscription);
     if (!subscriptionId) return persist(event, []);
+    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
     const owner = await db.collection('paymentSubscriptions').doc(subscriptionId).get();
     const data = owner.data();
-    if (!data || typeof data.uid !== 'string' || !Array.isArray(data.items)) return persist(event, []);
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-    if (id(subscription.customer) !== data.customerId) throw new Error('Subscription customer mismatch.');
-    return persist(event, [...subscriptionUpdates(data.uid, subscription, data.items as Item[]), { ref: owner.ref, value: { items: currentSubscriptionItems(subscription) } }]);
+    if (data && id(subscription.customer) !== data.customerId) throw new Error('Subscription customer mismatch.');
+    const graceDays = Number(process.env.STRIPE_PAYMENT_FAILURE_GRACE_PERIOD_DAYS || '3');
+    const gracePeriodEndsAt = event.type === 'invoice.payment_failed' && Number.isFinite(graceDays) && graceDays >= 0
+      ? event.created * 1000 + graceDays * 86_400_000
+      : event.type === 'invoice.paid' || event.type === 'invoice.payment_succeeded' ? null : undefined;
+    const updates: Update[] = [...await legacySubscriptionUpdates(db, subscription, gracePeriodEndsAt)];
+    if (data && typeof data.uid === 'string' && Array.isArray(data.items)) {
+      updates.push(...subscriptionUpdates(data.uid, subscription, data.items as Item[], gracePeriodEndsAt));
+      updates.push({ ref: owner.ref, value: { items: currentSubscriptionItems(subscription) } });
+    }
+    const unique = [...new Map(updates.map(update => [update.ref.path, update])).values()];
+    return persist(event, unique);
   }
   if (event.type === 'charge.refunded') {
     const object = event.data.object as Stripe.Charge;
@@ -130,12 +196,36 @@ export async function syncStripeEvent(event: Stripe.Event) {
     const data = owner.data();
     if (!data || typeof data.uid !== 'string' || typeof data.sessionId !== 'string' || !Array.isArray(data.items)) {
       const subscriptions = await subscriptionForPayment(stripe, paymentIntent);
-      return persist(event, [{ ref: db.collection('paymentReviewQueue').doc(event.id), value: { kind: subscriptions.length ? 'subscription_refund' : 'unmatched_refund', paymentIntentId: paymentIntent, subscriptionIds: subscriptions, refundedAmount: charge.amount_refunded, chargeAmount: charge.amount } }]);
+      return persist(event, [{ ref: db.collection('paymentReviewQueue').doc(event.id), value: { kind: subscriptions.length ? 'subscription_refund' : 'unmatched_refund', status: 'pending', paymentIntentId: paymentIntent, subscriptionIds: subscriptions, refundedAmount: charge.amount_refunded, chargeAmount: charge.amount } }]);
     }
     // Partial refunds cannot be allocated to individual lines without an explicit policy.
-    if (charge.amount_refunded < charge.amount) return persist(event, [{ ref: db.collection('paymentReviewQueue').doc(event.id), value: { kind: 'partial_refund', paymentIntentId: paymentIntent } }]);
-    return persist(event, (data.items as Item[]).map(item => ({ ref: db.collection('users').doc(data.uid).collection('payments').doc(`stripe_${data.sessionId}_${item.priceId}`), value: { lifecycleStatus: 'revoked', refunded: true } })));
+    const paymentRefs = (data.items as Item[]).map(item => `users/${data.uid}/payments/stripe_${data.sessionId}_${item.priceId}`);
+    return persist(event, [{ ref: db.collection('paymentReviewQueue').doc(event.id), value: { kind: charge.amount_refunded < charge.amount ? 'partial_refund' : 'full_refund', status: 'pending', uid: data.uid, paymentIntentId: paymentIntent, paymentRefs, refundedAmount: charge.amount_refunded, chargeAmount: charge.amount } }]);
   }
-  if (event.type === 'charge.dispute.created' || event.type === 'radar.early_fraud_warning.created') return persist(event, [{ ref: db.collection('paymentReviewQueue').doc(event.id), value: { kind: event.type, stripeObjectId: event.data.object.id } }]);
+  if (event.type === 'charge.dispute.created' || event.type === 'radar.early_fraud_warning.created') {
+    const object = event.data.object as Stripe.Charge | Stripe.Radar.EarlyFraudWarning;
+    const paymentIntent = 'payment_intent' in object ? id(object.payment_intent) : null;
+    const owner = paymentIntent ? await db.collection('paymentIntents').doc(paymentIntent).get() : null;
+    const data = owner?.data();
+    const paymentRefs = data && typeof data.uid === 'string' && typeof data.sessionId === 'string' && Array.isArray(data.items)
+      ? (data.items as Item[]).map(item => `users/${data.uid}/payments/stripe_${data.sessionId}_${item.priceId}`)
+      : [];
+    return persist(event, [{ ref: db.collection('paymentReviewQueue').doc(event.id), value: { kind: event.type, status: 'pending', stripeObjectId: event.data.object.id, paymentIntentId: paymentIntent, uid: data?.uid || null, paymentRefs } }]);
+  }
   return persist(event, []);
+}
+
+export async function approvePaymentReview(eventId: string, actorUid: string) {
+  if (process.env.STRIPE_MANUAL_REVIEW_ENABLED !== 'true') throw new Error('Manual payment review is disabled.');
+  const db = getFirestore(getFirebaseAdminApp());
+  const reviewRef = db.collection('paymentReviewQueue').doc(eventId);
+  const review = await reviewRef.get();
+  if (!review.exists) throw new Error('Payment review was not found.');
+  if (review.get('status') === 'approved') return { approved: true, alreadyApproved: true };
+  const refs: string[] = Array.isArray(review.get('paymentRefs')) ? (review.get('paymentRefs') as unknown[]).filter((value): value is string => typeof value === 'string') : [];
+  const batch = db.batch();
+  refs.forEach(path => batch.set(db.doc(path), { lifecycleStatus: 'revoked', refunded: true, reviewApprovedAt: Date.now(), reviewApprovedBy: actorUid }, { merge: true }));
+  batch.set(reviewRef, { status: 'approved', approvedAt: Date.now(), approvedBy: actorUid, entitlementSync: refs.length ? 'revoked' : 'no-linked-entitlement' }, { merge: true });
+  await batch.commit();
+  return { approved: true, entitlementSync: refs.length ? 'revoked' : 'no-linked-entitlement' };
 }

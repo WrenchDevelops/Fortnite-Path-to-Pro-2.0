@@ -45,10 +45,16 @@ service cloud.firestore {
     function canReadConversation(id) {
       let c = get(/databases/$(database)/documents/conversations/$(id));
       let me = request.auth.uid;
-      let other = c.data.members[0] == me ? c.data.members[1] : c.data.members[0];
       return request.auth != null && c.data.active == true && me in c.data.members
-        && !exists(/databases/$(database)/documents/chatBlocks/$(me)/users/$(other))
-        && !exists(/databases/$(database)/documents/chatBlocks/$(other)/users/$(me));
+        && (c.data.type == 'trio'
+          ? get(/databases/$(database)/documents/trioMemberships/$(me)).data.trioId == c.data.trioId
+            && get(/databases/$(database)/documents/lockedTrios/$(c.data.trioId)).data.locked == true
+            && get(/databases/$(database)/documents/lockedTrios/$(c.data.trioId)).data.chatConversationId == id
+            && get(/databases/$(database)/documents/lockedTrios/$(c.data.trioId)).data.members.size() == c.data.members.size()
+            && get(/databases/$(database)/documents/lockedTrios/$(c.data.trioId)).data.members.hasAll(c.data.members)
+          : c.data.members.size() == 2
+            && !exists(/databases/$(database)/documents/chatBlocks/$(me)/users/$(c.data.members[0] == me ? c.data.members[1] : c.data.members[0]))
+            && !exists(/databases/$(database)/documents/chatBlocks/$(c.data.members[0] == me ? c.data.members[1] : c.data.members[0])/users/$(me)));
     }
     match /conversations/{conversationId} {
       // Conversation listeners use getDoc, while message history uses a query.

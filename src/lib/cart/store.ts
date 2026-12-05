@@ -8,7 +8,7 @@ export type CartKind = 'masterclass' | 'premium';
 
 export type CartRating = { score: number; count: number };
 
-export type CartBilling = 'monthly' | 'yearly' | 'season' | 'advanced-season';
+export type CartBilling = 'monthly' | 'yearly' | 'season' | 'advanced-season' | 'one-hour' | 'three-hours' | 'five-hours';
 
 export type CartLine = {
   id: string;
@@ -101,7 +101,7 @@ export function lineFromCourse(
   return {
     id: course.slug,
     kind: premium ? 'premium' : 'masterclass',
-    title: premium ? (billingPlan === 'advanced-season' ? 'Advanced season' : 'Basic season') : course.title,
+    title: premium ? (plan === 'one-hour' ? '1:1 Coaching · 1 hour' : plan === 'three-hours' ? '1:1 Coaching · 3 hours' : plan === 'five-hours' ? '1:1 Coaching · 5 hours' : billingPlan === 'advanced-season' ? 'Advanced season' : 'Basic season') : course.title,
     seller: course.creator,
     sellerAvatar: creatorAvatar(course.creator),
     image: coverFor(course.slug),
@@ -183,7 +183,7 @@ function isLine(value: unknown): CartLine | null {
     image: safeImage(line.image),
     price: line.price,
     checkoutUrl: safeCheckout(line.checkoutUrl),
-    billing: line.billing === 'monthly' || line.billing === 'yearly' || line.billing === 'season' || line.billing === 'advanced-season'
+    billing: line.billing === 'monthly' || line.billing === 'yearly' || line.billing === 'season' || line.billing === 'advanced-season' || line.billing === 'one-hour' || line.billing === 'three-hours' || line.billing === 'five-hours'
       ? line.billing
       : undefined,
     rating: safeRating(line.rating),

@@ -28,7 +28,7 @@ import { CatalogBreadcrumb } from '../shell/CatalogBreadcrumb';
 import { Button } from '../ui/Button';
 import { CurriculumRail } from './CurriculumRail';
 import { LessonVideo, type LessonVideoHandle } from './LessonVideo';
-import { LessonNotes, StudyPanels } from './StudyPanels';
+import { FocusStudyPanel, LessonNotes, StudyPanels } from './StudyPanels';
 
 type Delivery =
   | { status: 'idle' | 'loading' }
@@ -324,6 +324,12 @@ export function Classroom({ course, lessonId }: { course: ClassroomCourse; lesso
                     sessionStorage.setItem(`learn-theater:${course.slug}`, next ? 'on' : 'off');
                     setTheater(next);
                   }}
+                  sidebar={
+                    <FocusStudyPanel
+                      payload={delivery.payload}
+                      onSeek={seek}
+                    />
+                  }
                   onTick={onTick}
                   onPlayback={onPlayback}
                 />
@@ -360,7 +366,7 @@ export function Classroom({ course, lessonId }: { course: ClassroomCourse; lesso
               )}
             </div>
           </div>
-          <div className="learn-below" hidden={theater} key={lesson.id}>
+          <div className="learn-below" key={lesson.id}>
             {(() => { const meta = <div className="learn-meta">
               <div className="learn-meta__bar">
                 <div className="learn-meta__copy">
@@ -459,13 +465,7 @@ export function Classroom({ course, lessonId }: { course: ClassroomCourse; lesso
           </div>
         </div>
         {railOpen && !theater && (
-          <CurriculumRail footerRef={setRailFooter} course={course} currentId={lesson.id} completedIds={progress.completedLessonIds} bookmarkedIds={progress.bookmarkedLessonIds} playback={progress.playback} unlocked={unlocked} playing={playing} theaterAvailable={watchable} onTheater={() => {
-            sessionStorage.setItem(`learn-theater:${course.slug}`, 'on');
-            setTheater(true);
-          }} onClose={() => {
-            sessionStorage.setItem(`learn-rail:${course.slug}`, 'closed');
-            setRailOpen(false);
-          }} />
+          <CurriculumRail footerRef={setRailFooter} course={course} currentId={lesson.id} completedIds={progress.completedLessonIds} bookmarkedIds={progress.bookmarkedLessonIds} playback={progress.playback} unlocked={unlocked} playing={playing} />
         )}
       </div>
       {authMode && <AuthDialog mode={authMode} onClose={() => setAuthMode(null)} />}

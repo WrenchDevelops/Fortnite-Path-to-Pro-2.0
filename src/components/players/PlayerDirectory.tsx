@@ -73,7 +73,7 @@ export function PlayerDirectory() {
   useEffect(()=>{
     if (!user) {setIsAdmin(false);setPreview(false);return;}
     const controller=new AbortController();
-    void user.getIdToken().then(token=>fetch('/api/players/admin?check=1',{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})).then(response=>{if(!controller.signal.aborted)setIsAdmin(response.ok);}).catch(()=>{});
+    void user.getIdToken().then(token=>fetch('/api/players/admin?check=1',{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})).then(response=>{if(!controller.signal.aborted){setIsAdmin(response.ok);if(response.ok){setPreview(true);setSort('complete');}}}).catch(()=>{});
     return ()=>controller.abort();
   },[user]);
   const trioReady = profile ? trioFinderReady(profile) : false;
@@ -169,5 +169,5 @@ export function PlayerDirectory() {
     {tracker && <a className="player-card__tracker" href={tracker} target="_blank" rel="noopener noreferrer" aria-label={`Open ${player.displayName}'s Fortnite Tracker (opens in a new tab)`} title="Fortnite Tracker"><TrackerIcon /></a>}
   </span>;
   return <article className={className} key={player.id || player.username}>{href ? <a className="player-card__main" href={href}>{identity}</a> : <div className="player-card__main">{identity}</div>}<div className="player-card__actions">{!preview && user && <InviteButton username={player.username} state={inviteStates[player.username]} onState={value => setInviteStates(current => ({ ...current, [player.username]: value }))}/>}</div>{aside}</article>;
-})}</div> : <p className="players-message">{result.status === 'ready' && result.nextCursor ? 'No matches in this batch.' : 'No players found.'}</p>}{result.status === 'ready' && result.nextCursor && <Button type="button" variant="secondary" disabled={loadingMore} onClick={loadMore}>{loadingMore ? 'Loading...' : 'Load more'}</Button>}{loadError && <p className="players-message" role="alert">{loadError}</p>}</>}</>}</div></div>;
+})}</div> : <p className="players-message">{result.status === 'ready' && result.nextCursor ? 'No matches in this batch.' : 'No players found.'}</p>}{result.status === 'ready' && result.nextCursor && <div className="players-load-more"><Button type="button" variant="secondary" disabled={loadingMore} onClick={loadMore}>{loadingMore ? 'Loading...' : 'Load more'}</Button></div>}{loadError && <p className="players-message" role="alert">{loadError}</p>}</>}</>}</div></div>;
 }

@@ -1,15 +1,14 @@
 'use client';
 
-import { Bookmark, Check, ChevronDown, FileText, Lock, PanelRight, Play, RectangleHorizontal } from 'lucide-react';
+import { Bookmark, Check, ChevronDown, FileText, Lock, Play } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { ClassroomCourse } from '../../lib/classroom';
 import type { LessonPlayback } from '../../lib/lesson-progress';
 import { formatClock } from '../../lib/lesson-study';
-import { Button } from '../ui/Button';
 
 export function CurriculumRail({
-  course, currentId, completedIds, bookmarkedIds, playback, unlocked, playing, onClose, theaterAvailable, onTheater, footerRef,
+  course, currentId, completedIds, bookmarkedIds, playback, unlocked, playing, footerRef,
 }: {
   footerRef: (node: HTMLDivElement | null) => void;
   course: ClassroomCourse;
@@ -19,9 +18,6 @@ export function CurriculumRail({
   playback: Record<string, LessonPlayback>;
   unlocked: boolean;
   playing: boolean;
-  onClose: () => void;
-  theaterAvailable: boolean;
-  onTheater: () => void;
 }) {
   const lessons = course.modules.flatMap((module) => module.lessons);
   const done = lessons.filter((lesson) => completedIds.includes(lesson.id)).length;
@@ -41,11 +37,6 @@ export function CurriculumRail({
       <div className="learn-rail__summary">
         <div className="learn-rail__head">
           <h2>{course.title}</h2>
-          <div className="learn-rail__tools">
-            <Button className="learn-tool learn-rail__hide" variant="icon-only" size="small" aria-pressed="true" aria-label="Hide course content" onClick={onClose}><PanelRight className="icon" /></Button>
-            <Button className="learn-tool learn-rail__close" variant="icon-only" size="small" aria-label="Close course content" onClick={onClose}><PanelRight className="icon" /></Button>
-            {theaterAvailable && <Button className="learn-tool" variant="icon-only" size="small" aria-pressed="false" aria-label="Enter theater mode" onClick={onTheater}><RectangleHorizontal className="icon" /></Button>}
-          </div>
         </div>
         <p className="learn-rail__count">{done} of {lessons.length} {lessons.length === 1 ? 'lesson' : 'lessons'} completed</p>
         <div className="learn-progress" role="progressbar" aria-label="Course progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>

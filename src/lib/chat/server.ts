@@ -15,6 +15,7 @@ import { trioFinderEntitlement } from '../players/server';
 export class ChatError extends Error { constructor(message: string, public status = 400) { super(message); } }
 const db = () => getFirestore(getFirebaseAdminApp());
 const pairId = (a: string, b: string) => createHash('sha256').update(JSON.stringify([a, b].sort())).digest('hex');
+const validConversationId = (id: unknown): id is string => typeof id === 'string' && (/^[a-f0-9]{64}$/.test(id) || /^trio_[A-Za-z0-9_-]{1,128}$/.test(id));
 const inbox = (uid: string, section: string, id: string) => db().collection('communicationInboxes').doc(uid).collection(section).doc(id);
 const blockRef = (uid: string, other: string) => db().collection('chatBlocks').doc(uid).collection('users').doc(other);
 const notificationRef = (uid: string) => db().collection('communicationInboxes').doc(uid).collection('notifications').doc();
@@ -129,36 +130,51 @@ async function conversationAccess(tx: Transaction, id: string, uid: string) {
   const conversation = db().collection('conversations').doc(id);
   const snap = await tx.get(conversation), data = snap.data();
   const members = data?.members;
-  if (!data || data.active !== true || !Array.isArray(members) || members.length !== 2 || !members.includes(uid)) throw new ChatError('Conversation unavailable.', 403);
+  if (!data || data.active !== true || !Array.isArray(members) || !members.includes(uid)) throw new ChatError('Conversation unavailable.', 403);
+  if (data.type === 'trio') {
+    const trioId = data.trioId;
+    if (typeof trioId !== 'string' || members.length !== 3) throw new ChatError('Conversation unavailable.', 403);
+    const [membership, trio] = await tx.getAll(db().collection('trioMemberships').doc(uid), db().collection('lockedTrios').doc(trioId));
+    const live = trio.data();
+    if (membership.get('trioId') !== trioId || live?.locked !== true || live.chatConversationId !== id || !Array.isArray(live.members) || live.members.length !== 3 || !live.members.includes(uid) || live.members.some((member: string) => !members.includes(member))) throw new ChatError('Conversation unavailable.', 403);
+    return { conversation, data, other: null, members: members as string[], trio: true };
+  }
+  if (members.length !== 2) throw new ChatError('Conversation unavailable.', 403);
   const other = members.find((value: unknown) => value !== uid);
   if (typeof other !== 'string') throw new ChatError('Conversation unavailable.', 403);
   const [b1, b2] = await tx.getAll(blockRef(uid, other), blockRef(other, uid));
   if (b1.exists || b2.exists) throw new ChatError('Conversation unavailable.', 403);
-  return { conversation, data, other };
+  return { conversation, data, other, members: members as string[], trio: false };
 }
 
 export async function sendMessage(uid: string, id: unknown, body: unknown) {
-  if (typeof id !== 'string' || !/^[a-f0-9]{64}$/.test(id)) throw new ChatError('Conversation unavailable.', 404);
+  if (!validConversationId(id)) throw new ChatError('Conversation unavailable.', 404);
   if (typeof body !== 'string') throw new ChatError('Enter a message.');
   const text = body.replace(/\r\n?/g, '\n').trim();
   if (!text || text.length > 2000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) throw new ChatError('Messages must be 1–2,000 characters.');
   const message = db().collection('conversations').doc(id).collection('messages').doc(), rate = rateRef(uid, 'messages');
   await db().runTransaction(async tx => {
-    const { conversation, data, other } = await conversationAccess(tx, id, uid);
-    const [mine, theirs, rateDoc] = await tx.getAll(inbox(uid, 'conversations', id), inbox(other, 'conversations', id), rate);
-    if (!mine.exists || !theirs.exists) throw new ChatError('Conversation unavailable.', 403);
+    const { conversation, data, other, members } = await conversationAccess(tx, id, uid);
+    const inboxRefs = members.map(member => inbox(member, 'conversations', id));
+    const docs = await tx.getAll(...inboxRefs, rate);
+    const rateDoc = docs[docs.length - 1];
+    if (docs.slice(0, -1).some(doc => !doc.exists)) throw new ChatError('Conversation unavailable.', 403);
     const counter = enforceRate(rateDoc, 30, 60000), time = now(), sequence = Number(data.sequence || 0) + 1;
-    const received = { ...(data.received || {}), [other]: Number(data.received?.[other] || 0) + 1 };
+    const received = { ...(data.received || {}) };
+    for (const member of members) if (member !== uid) received[member] = Number(received[member] || 0) + 1;
     tx.set(rate, counter); tx.set(message, { type: 'text', senderId: uid, text, createdAt: time, sequence, receivedSnapshot: received });
     tx.update(conversation, { sequence, received, updatedAt: time });
-    tx.update(mine.ref, { updatedAt: time, lastMessage: text.slice(0, 120) });
-    tx.update(theirs.ref, { updatedAt: time, lastMessage: text.slice(0, 120), unread: Math.max(0, received[other] - Number(data.readCounts?.[other] || 0)) });
+    for (let index = 0; index < members.length; index++) {
+      const member = members[index], ref = inboxRefs[index];
+      tx.update(ref, { updatedAt: time, lastMessage: text.slice(0, 120), ...(member === uid ? {} : { unread: Math.max(0, received[member] - Number(data.readCounts?.[member] || 0)) }) });
+      if (member !== uid) alert(tx, notificationRef(member), `${data.type === 'trio' ? 'A teammate' : 'Your chat'} sent a message.`, time);
+    }
   });
   return { id: message.id };
 }
 
 export async function markRead(uid: string, id: unknown, sequence: unknown, messageId: unknown) {
-  if (typeof id !== 'string' || !/^[a-f0-9]{64}$/.test(id) || !Number.isSafeInteger(sequence) || Number(sequence) < 1 || typeof messageId !== 'string' || !/^[a-zA-Z0-9]{20}$/.test(messageId)) throw new ChatError('Invalid read receipt.');
+  if (!validConversationId(id) || !Number.isSafeInteger(sequence) || Number(sequence) < 1 || typeof messageId !== 'string' || !/^[a-zA-Z0-9]{20}$/.test(messageId)) throw new ChatError('Invalid read receipt.');
   await db().runTransaction(async tx => {
     const { conversation, data } = await conversationAccess(tx, id, uid);
     const [mine, message] = await tx.getAll(inbox(uid, 'conversations', id), conversation.collection('messages').doc(messageId));
@@ -195,8 +211,21 @@ export async function unblock(uid: string, username: unknown) {
   await blockRef(uid, other.uid).delete();
 }
 
-export async function report(uid: string, id: unknown, reason: unknown, category: unknown = 'other', evidenceKeys: unknown = [], evidenceUrl: unknown = '') {
-  if (typeof id !== 'string' || !/^[a-f0-9]{64}$/.test(id) || typeof reason !== 'string' || reason.trim().length < 3 || reason.trim().length > 1000) throw new ChatError('Describe the issue in 3–1,000 characters.');
+export async function blockedAccounts(uid: string) {
+  const snapshot = await db().collection('chatBlocks').doc(uid).collection('users').orderBy('createdAt', 'desc').limit(200).get();
+  const accounts = await Promise.all(snapshot.docs.map(async (blockDoc) => {
+    try {
+      const blocked = await person(blockDoc.id);
+      return { username: blocked.username, displayName: blocked.name, avatar: blocked.avatar, blockedAt: Number(blockDoc.get('createdAt')) || null };
+    } catch {
+      return null;
+    }
+  }));
+  return accounts.filter((account): account is NonNullable<typeof account> => account !== null);
+}
+
+export async function report(uid: string, id: unknown, reason: unknown, category: unknown = 'other', evidenceKeys: unknown = [], evidenceUrl: unknown = '', messageId?: unknown) {
+  if (!validConversationId(id) || typeof reason !== 'string' || reason.trim().length < 3 || reason.trim().length > 1000) throw new ChatError('Describe the issue in 3–1,000 characters.');
   if (!isReportCategory(category)) throw new ChatError('Choose a report reason.');
   const keys = Array.isArray(evidenceKeys) ? evidenceKeys.map((key) => ownedEvidenceKey(uid, key)).filter((key): key is string => Boolean(key)) : [];
   if (keys.length !== (Array.isArray(evidenceKeys) ? evidenceKeys.length : 0) || keys.length > MAX_REPORT_EVIDENCE) {
@@ -211,12 +240,20 @@ export async function report(uid: string, id: unknown, reason: unknown, category
   }
   const rate = rateRef(uid, 'reports'), reportRef = db().collection('chatReports').doc();
   await db().runTransaction(async tx => {
-    const { other } = await conversationAccess(tx, id, uid);
+    const access = await conversationAccess(tx, id, uid);
+    let reportedId = access.other;
+    if (messageId !== undefined) {
+      if (typeof messageId !== 'string' || !/^[a-zA-Z0-9]{20}$/.test(messageId)) throw new ChatError('Message not found.', 404);
+      const message = await tx.get(access.conversation.collection('messages').doc(messageId));
+      if (!message.exists || message.get('senderId') === uid || !access.members.includes(String(message.get('senderId')))) throw new ChatError('Message not found.', 404);
+      reportedId = String(message.get('senderId'));
+    }
     const snapshot = await tx.get(rate); const counter = enforceRate(snapshot, 10, 86400000);
     tx.set(rate, counter);
     tx.set(reportRef, {
       reporterId: uid,
-      reportedId: other,
+      reportedId,
+      ...(typeof messageId === 'string' ? { messageId } : {}),
       conversationId: id,
       category,
       reason: reason.trim(),

@@ -59,7 +59,7 @@ test('directory pages sorted opted-in profiles with membership and privacy check
  for (let i=0;i<30;i++) {
   const uid=`${prefix}-${i}`, name=`${prefix}_${String(i).padStart(2,'0')}`, pr=1000+i;
   batch.set(db.doc(`users/${uid}`),{username:name,displayName:name,onboardingComplete:true,websiteOnboardingComplete:true,discoverable:true,profileVisibility:i===29?'private':'public',region:'Europe — EU',mainRole:'IGL',powerRanking:String(pr),trackerUrl:`https://fortnitetracker.com/profile/kbm/${name}`,directorySortHigh:-pr,directorySortLow:pr});
-  batch.set(db.doc(`users/${uid}/payments/test`),{courseId:i===28?'P2HYKXsPngTDxPyidPzs':course,entitlementKind:'one_time',reconciliationStatus:'confirmed'});
+  if (i !== 27) batch.set(db.doc(`users/${uid}/payments/test`),{courseId:i===28?'P2HYKXsPngTDxPyidPzs':course,entitlementKind:'one_time',reconciliationStatus:'confirmed'});
   if (i===0) batch.set(db.doc(`chatBlocks/${signed.user.uid}/users/${uid}`),{blocked:true});
   if (i===1) batch.set(db.doc(`chatBlocks/${uid}/users/${signed.user.uid}`),{blocked:true});
  }
@@ -67,6 +67,7 @@ test('directory pages sorted opted-in profiles with membership and privacy check
  const get=async(params:string)=>{const res=await fetch(`http://127.0.0.1:5176/api/players?q=${prefix}&${params}`,{headers:{authorization:`Bearer ${token}`}});expect(res.status).toBe(200);return res.json();};
  const all=async(params:string)=>{let cursor='', players: {username:string;pr:number}[]=[]; for(let i=0;i<30;i++){const page=await get(`${params}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`); expect(page.status).toBe('ready'); expect(page.players.length).toBeLessThanOrEqual(24); players.push(...page.players); if(!page.nextCursor) return players; expect(page.nextCursor).not.toBe(cursor); cursor=page.nextCursor;} throw new Error('Pagination did not terminate');};
  const players=await all('sort=highest'); expect(players).toHaveLength(26); expect(players[0].pr).toBe(1027);
+ expect(players.some(player=>player.username===`${prefix}_27`)).toBe(true);
  expect(new Set(players.map(p=>p.username)).size).toBe(26);
  const low=await all('sort=lowest&min=1010&max=1012'); expect(low.map(p=>p.pr)).toEqual([1010,1011,1012]);
  const none=await get('region=not-a-region'); expect(none.players).toHaveLength(0);

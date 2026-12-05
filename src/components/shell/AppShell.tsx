@@ -21,7 +21,7 @@ function AppShellFrame({ children, compact = false }: { children: ReactNode; com
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const [lastDrawer, setLastDrawer] = useState<Drawer>('cart');
   const [switching, setSwitching] = useState(false);
-  const { user, profile, ready } = useAccountSession();
+  const { user, profile, ready, profileReady } = useAccountSession();
   const inbox = useInbox(user?.uid);
   const onboardingRedirect = useRef(false);
   const [selection, setSelection] = useState('');
@@ -36,11 +36,11 @@ function AppShellFrame({ children, compact = false }: { children: ReactNode; com
     if (!user) setDrawer(current => current === 'chat' || current === 'notifications' ? null : current);
   }, [user]);
   useEffect(() => {
-    if (!ready || !user || profile?.onboardingComplete === true || onboardingRedirect.current) return;
+    if (!ready || !profileReady || !user || profile?.onboardingComplete === true || onboardingRedirect.current) return;
     onboardingRedirect.current = true;
     // Hard navigation avoids racing the App Router during product-shell hydration.
     window.location.replace('/onboarding');
-  }, [ready, user, profile?.onboardingComplete]);
+  }, [ready, profileReady, user, profile?.onboardingComplete]);
   useEffect(() => {
     if (checkout.active) setDrawer(null);
   }, [checkout.active]);

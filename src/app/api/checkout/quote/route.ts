@@ -6,10 +6,11 @@ import { lineFromCourse, lineFromPremiumMembership, type CartLine } from '../../
 import { applyPremiumMasterclassDiscount, premiumMembership } from '../../../../lib/premium-membership';
 import { userFromRequest } from '../../../../lib/account/server';
 import { hasPremiumMembership } from '../../../../lib/payments/stripe-server';
+import { catalogEntry } from '../../../../lib/payments/catalog';
 
 export const dynamic = 'force-dynamic';
 
-type QuoteBilling = 'monthly' | 'yearly' | 'one-time' | 'season' | 'advanced-season';
+type QuoteBilling = 'monthly' | 'yearly' | 'one-time' | 'season' | 'advanced-season' | 'one-hour' | 'three-hours' | 'five-hours';
 
 type QuotedItem = {
   line: CartLine;
@@ -20,7 +21,7 @@ type QuotedItem = {
 };
 
 function isQuoteBilling(value: unknown): value is Exclude<QuoteBilling, 'one-time'> {
-  return value === 'monthly' || value === 'yearly' || value === 'season' || value === 'advanced-season';
+  return value === 'monthly' || value === 'yearly' || value === 'season' || value === 'advanced-season' || value === 'one-hour' || value === 'three-hours' || value === 'five-hours';
 }
 
 export async function POST(request: Request) {
@@ -45,6 +46,12 @@ export async function POST(request: Request) {
 
   const items = await Promise.all(selections.map(async (item): Promise<QuotedItem | null> => {
     const requested = item.billing;
+    if (item.slug === 'coaching' && (requested === 'one-hour' || requested === 'three-hours' || requested === 'five-hours')) {
+      const entry = catalogEntry(`coaching:${requested}`);
+      const page = coachingPage();
+      const line = lineFromCourse(page, 'season');
+      return entry && line ? { line: { ...line, title: requested === 'one-hour' ? '1:1 Coaching · 1 hour' : requested === 'three-hours' ? '1:1 Coaching · 3 hours' : '1:1 Coaching · 5 hours', price: entry.amount / 100, billing: requested }, billing: requested } : null;
+    }
     if (item.slug === premiumMembership.id) {
       const plan = requested === 'monthly' ? 'monthly' : 'yearly';
       const line = lineFromPremiumMembership(plan);

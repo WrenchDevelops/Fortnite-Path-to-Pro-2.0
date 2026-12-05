@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { X } from 'lucide-react';
-import cartArt from '../../assets/containers/cart-empty.png';
+import { siteAsset } from '../../lib/site-assets';
 import { Button } from '../../components/ui/Button';
 
 export const metadata: Metadata = {
@@ -23,8 +23,10 @@ export default function ShopPage() {
           <div className="shop-cart__empty">
             <Image
               className="shop-cart__art"
-              src={cartArt}
+              src={siteAsset('/assets/containers/cart-empty.png')}
               alt=""
+              width={714}
+              height={821}
               priority
             />
             <h2 className="shop-cart__heading type-section">Your cart is empty</h2>

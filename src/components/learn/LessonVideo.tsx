@@ -1,7 +1,7 @@
 'use client';
 
-import { Captions, Maximize, Minimize, Pause, Play, RectangleHorizontal, Settings, Volume2, VolumeX } from 'lucide-react';
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Captions, Maximize, Minimize, PanelRight, Pause, Play, RectangleHorizontal, Settings, Volume2, VolumeX, X } from 'lucide-react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { activeCueIndex, cuesToVtt, formatClock, type TranscriptCue } from '../../lib/lesson-study';
 
 export type LessonVideoHandle = {
@@ -31,7 +31,8 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
   onPlayingChange?: (playing: boolean) => void;
   onTick: (position: number, duration: number) => void;
   onPlayback: (position: number, duration: number) => void;
-}>(function LessonVideo({ lessonId, title, url, poster, startAt, cues, theater, onTheater, onPlayingChange, onTick, onPlayback }, ref) {
+  sidebar?: ReactNode;
+}>(function LessonVideo({ lessonId, title, url, poster, startAt, cues, theater, onTheater, onPlayingChange, onTick, onPlayback, sidebar }, ref) {
   const shellRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const resumed = useRef(false);
@@ -44,6 +45,7 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
   const rateRef = useRef(1);
   const volumeRef = useRef(1);
   const mutedRef = useRef(false);
+  const openSidebarAfterFull = useRef(false);
   const [trackUrl, setTrackUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [shown, setShown] = useState(true);
@@ -56,6 +58,7 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
   const [quality, setQuality] = useState('Source');
   const [menu, setMenu] = useState<'speed' | 'quality' | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   startRef.current = startAt;
   tickRef.current = onTick;
   saveRef.current = onPlayback;
@@ -84,6 +87,8 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
     setTime(0);
     setDuration(0);
     setMenu(null);
+    setSidebarOpen(false);
+    openSidebarAfterFull.current = false;
   }, [lessonId]);
 
   useEffect(() => {
@@ -141,7 +146,15 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
     video.addEventListener('play', onPlay);
     video.addEventListener('loadedmetadata', onMeta);
     const onHide = () => { if (document.visibilityState === 'hidden') publish(true); };
-    const onFull = () => setFullscreen(document.fullscreenElement === shellRef.current);
+     const onFull = () => {
+       const isFullscreen = document.fullscreenElement === shellRef.current;
+       setFullscreen(isFullscreen);
+       if (isFullscreen && openSidebarAfterFull.current) {
+         openSidebarAfterFull.current = false;
+         setSidebarOpen(true);
+       }
+       if (!isFullscreen) setSidebarOpen(false);
+     };
     document.addEventListener('visibilitychange', onHide);
     document.addEventListener('fullscreenchange', onFull);
     return () => {
@@ -175,7 +188,7 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
     setShown(true);
     window.clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(() => {
-      if (videoRef.current && !videoRef.current.paused && !menu) setShown(false);
+       if (videoRef.current && !videoRef.current.paused && !menu && !sidebarOpen) setShown(false);
     }, 2400);
   }
 
@@ -228,6 +241,17 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
     else void shell.requestFullscreen().catch(() => undefined);
   }
 
+  function toggleSidebar() {
+    if (!sidebar) return;
+    if (!fullscreen) {
+      openSidebarAfterFull.current = true;
+      void shellRef.current?.requestFullscreen().catch(() => { openSidebarAfterFull.current = false; });
+      return;
+    }
+    setSidebarOpen((open) => !open);
+    setShown(true);
+  }
+
   function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
@@ -253,7 +277,7 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
   return (
     <div
       ref={shellRef}
-      className={`learn-player${shown || !playing || menu ? ' is-active' : ''}${playing ? ' is-playing' : ''}`}
+      className={`learn-player${shown || !playing || menu || sidebarOpen ? ' is-active' : ''}${playing ? ' is-playing' : ''}${fullscreen && sidebar ? ' has-sidebar' : ''}${sidebarOpen ? ' is-sidebar-open' : ''}`}
       onMouseMove={reveal}
       onPointerDown={() => {
         if (!shown && playing) suppressClick.current = true;
@@ -263,32 +287,33 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
       onKeyDown={onKeyDown}
       tabIndex={0}
     >
-      <video
-        key={url}
-        ref={videoRef}
-        src={url}
-        playsInline
-        preload="metadata"
-        poster={poster || undefined}
-        aria-label={title}
-        onClick={() => {
-          togglePlay();
-          shellRef.current?.focus({ preventScroll: true });
-        }}
-      >
-        {trackUrl && <track kind="captions" srcLang="en" label="English" src={trackUrl} />}
-      </video>
-      {captions && caption && <p className="learn-caption">{caption}</p>}
-      {!playing && (
-        <button className="learn-player__play" type="button" aria-label="Play" onClick={(event) => {
-          event.stopPropagation();
-          togglePlay();
-          shellRef.current?.focus({ preventScroll: true });
-        }}>
-          <Play className="icon" />
-        </button>
-      )}
-      <div className="learn-controls">
+      <div className="learn-player__media">
+        <video
+          key={url}
+          ref={videoRef}
+          src={url}
+          playsInline
+          preload="metadata"
+          poster={poster || undefined}
+          aria-label={title}
+          onClick={() => {
+            togglePlay();
+            shellRef.current?.focus({ preventScroll: true });
+          }}
+        >
+          {trackUrl && <track kind="captions" srcLang="en" label="English" src={trackUrl} />}
+        </video>
+        {captions && caption && <p className="learn-caption">{caption}</p>}
+        {!playing && (
+          <button className="learn-player__play" type="button" aria-label="Play" onClick={(event) => {
+            event.stopPropagation();
+            togglePlay();
+            shellRef.current?.focus({ preventScroll: true });
+          }}>
+            <Play className="icon" />
+          </button>
+        )}
+        <div className="learn-controls">
         <div className="learn-scrubwrap">
           <input
             className="learn-scrub"
@@ -341,11 +366,22 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
           <button type="button" aria-pressed={theater} aria-label={theater ? 'Exit theater mode' : 'Enter theater mode'} onClick={onTheater}>
             <RectangleHorizontal className="icon icon--small" />
           </button>
+          {sidebar && <button className="learn-player__sidebar-toggle" type="button" aria-pressed={sidebarOpen} aria-label={sidebarOpen ? 'Close lesson sidebar' : 'Open lesson sidebar'} onClick={toggleSidebar}>
+            <PanelRight className="icon icon--small" />
+          </button>}
           <button type="button" aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen'} onClick={toggleFull}>
             {fullscreen ? <Minimize className="icon icon--small" /> : <Maximize className="icon icon--small" />}
           </button>
         </div>
       </div>
+      </div>
+      {sidebar && fullscreen && <aside className="learn-player__sidebar" aria-label="Lesson details" aria-hidden={!sidebarOpen}>
+        <div className="learn-player__sidebar-head">
+          <span>Lesson details</span>
+          <button type="button" aria-label="Close lesson sidebar" onClick={() => setSidebarOpen(false)}><X className="icon icon--small" /></button>
+        </div>
+        {sidebar}
+      </aside>}
     </div>
   );
 });

@@ -35,6 +35,16 @@ export function TwitchMark() {
   );
 }
 
+export function EpicMark() {
+  return (
+    <Mark>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M3 3h18v18H3V3Zm3.2 3.2v11.6h11.6v-2.3H8.8v-2.3h6.1v-2.3H8.8V8.5h9V6.2H6.2Z" />
+      </svg>
+    </Mark>
+  );
+}
+
 export function XMark() {
   return (
     <Mark>

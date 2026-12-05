@@ -11,7 +11,7 @@ const runners: Record<ResultCategory, (request: Request, text: string, limit: nu
   players: (request, text, limit, cursor) => searchPlayers(request, text, limit, cursor),
   trios: (_request, text, limit, cursor) => searchTrios(text, limit, cursor),
   masterclass: (request, text, limit, cursor) => searchMasterclasses(request, text, limit, cursor),
-  coaching: (_request, text) => searchCoaching(text),
+  coaching: (_request, text, limit) => searchCoaching(text, limit),
   pages: async (_request, text) => { const hits = searchPages(text); return { available: true, unavailable: null, error: null, hits, total: hits.length, nextCursor: null }; },
 };
 

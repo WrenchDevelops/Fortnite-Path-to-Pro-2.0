@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('Discovery leads from search to the trailer, trio search, and coaching', async ({ page }) => {
   await page.goto('/discover');
+  await expect(page.locator('.discover__scroll')).toHaveCSS('scroll-snap-type', 'none');
   const headings = page.locator('.discover__content h2');
   await expect(headings).toHaveText([
     'Your path to pro starts here.',

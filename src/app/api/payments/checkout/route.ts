@@ -9,8 +9,8 @@ export async function POST(request: Request) {
     const user = await userFromRequest(request);
     if (!user) return NextResponse.json({ message: 'Sign in to continue to payment.' }, { status: 401 });
     const body = await request.json().catch(() => null) as { items?: unknown } | null;
-    const url = await createCheckout(user.uid, user.email, body?.items);
-    return NextResponse.json({ url }, { headers: { 'Cache-Control': 'no-store' } });
+    const clientSecret = await createCheckout(user.uid, user.email, body?.items);
+    return NextResponse.json({ clientSecret }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     const message = error instanceof Error ? error.message : '';
     const safe = /^(Select|Invalid item|Duplicate|An item|Monthly and yearly|One-time purchases|Pricing is|The configured price|Premium discount|You already)/.test(message) ? message : 'Payment is unavailable right now.';

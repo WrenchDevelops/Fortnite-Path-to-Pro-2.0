@@ -2,3 +2,12 @@
 @container checkout (max-width: 760px){.checkout-layout{grid-template-columns:minmax(0,1fr)}.checkout-review,.checkout-summary{min-width:0}.checkout-item img{width:80px;height:64px}.checkout-item strong{white-space:normal}.checkout-premium__unavailable{white-space:normal}}
 .checkout-scroll{min-width:0;width:100%}.checkout-layout,.checkout-review,.checkout-summary{min-width:0}
 .checkout-fee-label{display:flex;align-items:center;gap:6px}.checkout-fee-info{position:relative;display:inline-flex}.checkout-fee-info button{display:inline-flex;align-items:center;justify-content:center;padding:3px;border:0;background:transparent;color:var(--color-muted);cursor:pointer;border-radius:4px}.checkout-fee-info button:hover{color:var(--color-primary)}.checkout-fee-info svg{width:16px;height:16px}.checkout-fee-tooltip{display:none;position:absolute;z-index:4;top:calc(100% + 8px);left:0;width:min(300px,70vw);padding:12px;border:1px solid var(--color-border);border-radius:8px;background:var(--color-input);color:var(--color-secondary);box-shadow:0 8px 24px #0006;font-size:13px;line-height:1.45;text-align:left}.checkout-fee-tooltip strong,.checkout-fee-tooltip span{display:block}.checkout-fee-tooltip strong{color:var(--color-primary);margin-bottom:4px}.checkout-fee-info:hover .checkout-fee-tooltip,.checkout-fee-info:focus-within .checkout-fee-tooltip{display:block}.checkout-disclaimer{margin:16px 0 0;color:var(--color-muted);font-size:12px;line-height:1.5;text-align:center}
+.native-checkout-form { display:grid; gap:16px; margin-top:24px; }
+.native-checkout-form__secure { display:flex; align-items:center; gap:8px; color:var(--color-secondary); font-size:12px; line-height:1.4; }
+.native-checkout-form__secure span:first-child { color:var(--color-accent); font-size:10px; }
+.native-checkout-form__element { min-height:180px; }
+.native-checkout-form__promotion { display:grid; gap:8px; padding-top:16px; border-top:1px solid var(--color-border); }
+.native-checkout-form__promotion label { margin:0; }
+.native-checkout-form__promotion > div { display:flex; gap:8px; }
+.native-checkout-form__promotion input { min-width:0; flex:1; background:var(--color-input); color:var(--color-primary); border:1px solid var(--color-border-control); border-radius:8px; padding:12px 14px; font:inherit; }
+.native-checkout-form__promotion p { margin:0; color:var(--color-accent); font-size:12px; }

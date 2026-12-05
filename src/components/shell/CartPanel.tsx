@@ -3,9 +3,10 @@
 import Image from 'next/image';
 import { Star, X } from 'lucide-react';
 import { type RefObject } from 'react';
-import cartArt from '../../assets/containers/drawer-empty.png';
+import { siteAsset } from '../../lib/site-assets';
 import { cartKindLabel, cartMoney, cartTotal, groupCart } from '../../lib/cart/store';
 import { Button } from '../ui/Button';
+import { openDiscoverySearch } from '../search/open-discovery-search';
 import { useCheckout } from './checkout';
 import './cart.css';
 import { useCart } from './use-cart';
@@ -95,12 +96,12 @@ export function CartPanel({
         ) : (
           <div className="app-cart__body">
             <div className="drawer-empty app-cart__empty">
-              <Image className="drawer-empty__art app-cart__art" src={cartArt} alt="" />
+              <Image className="drawer-empty__art app-cart__art" src={siteAsset('/assets/containers/drawer-empty.png')} alt="" width={1254} height={1254} />
               <h3 className="drawer-empty__title app-cart__heading">Your cart is empty</h3>
               <p className="drawer-empty__copy app-cart__description">
                 Find products from Path to Pro creators when you&apos;re ready.
               </p>
-              <Button className="app-cart__action" size="large" type="button">
+              <Button className="app-cart__action" size="large" type="button" onClick={() => openDiscoverySearch('', 'masterclass')}>
                 Explore products
               </Button>
             </div>

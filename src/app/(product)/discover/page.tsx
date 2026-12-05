@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 
 import { ArrowRight, ChevronDown } from 'lucide-react';
 
-import heroImage from '../../../assets/discover-hero.jpg';
 
 import { Button } from '../../../components/ui/Button';
 
@@ -54,7 +53,7 @@ export default function DiscoveryPage() {
 
         <div className="discover__atmosphere" aria-hidden="true">
 
-          <img className="discover__atmosphere-image" src={heroImage.src} alt="" />
+          <img className="discover__atmosphere-image" src={siteAsset('/assets/discover-page-background.jpg')} alt="" />
 
           <div className="discover__atmosphere-fade" />
 
@@ -118,7 +117,7 @@ export default function DiscoveryPage() {
 
               <div className="creator-intro__portrait">
 
-                <img src="https://assets.fortnitepathtopro.com/pfps/deckzee.png" alt="Deckzee" width={1080} height={1080} />
+                <img src={siteAsset('/pfps/deckzee.png')} alt="Deckzee" width={1080} height={1080} />
 
               </div>
 
@@ -127,6 +126,11 @@ export default function DiscoveryPage() {
                 <h2 id="discover-intro-title">Why I built Path to Pro</h2>
 
                 {introduction.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+
+                <ul className="creator-intro__stats" aria-label="Deckzee’s competitive credentials">
+                  <li><strong>$50,000+</strong><span>career earnings</span></li>
+                  <li><strong>Top 50</strong><span>EU ranking</span></li>
+                </ul>
 
                 <div className="discover-intro__socials" aria-label="Deckzee's social media">
 
@@ -184,7 +188,7 @@ export default function DiscoveryPage() {
 
               <article className="coaching-card coaching-card--plan">
 
-                <img className="coaching-card__art" src={siteAsset('/discover/masterclasses.jpg')} alt="" loading="lazy" />
+                <img className="coaching-card__art" src={siteAsset('/discover/game-plans.jpg')} alt="" loading="lazy" />
 
                 <div className="coaching-card__content"><h3>Personalized<br />{' '}game plans</h3><p>Build a clearer approach around your play, from practice to competition.</p></div>
 
@@ -192,7 +196,7 @@ export default function DiscoveryPage() {
 
               <article className="coaching-card coaching-card--vod">
 
-                <img className="coaching-card__art" src={siteAsset('/discover/endgame.jpg')} alt="" loading="lazy" />
+                <img className="coaching-card__art" src={siteAsset('/assets/vod-review.jpg')} alt="" loading="lazy" />
 
                 <div className="coaching-card__content"><h3>VOD reviews</h3><p>Break down your decisions and find opportunities to improve.</p></div>
 

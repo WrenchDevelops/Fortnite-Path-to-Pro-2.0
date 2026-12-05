@@ -32,12 +32,13 @@ import {
   activeCueIndex,
   conceptTakeaway,
   formatClock,
+  groupTranscriptCues,
   lessonOverview,
   noteDocument,
   noteInlines,
   type LessonPayload,
   type NoteInline,
-  type TranscriptCue,
+  type TranscriptParagraph,
 } from '../../lib/lesson-study';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Choice';
@@ -210,6 +211,49 @@ export function LessonNotes({ notes, onSeek }: { notes: LessonPayload['notes']; 
   );
 }
 
+/** Compact version of the redesigned study content for the fullscreen player. */
+export function FocusStudyPanel({ payload, onSeek }: { payload: LessonPayload; onSeek?: (seconds: number) => void }) {
+  const [tab, setTab] = useState<'overview' | 'notes'>('overview');
+  const tabs = [
+    ['overview', 'Overview', ListChecks],
+    ['notes', 'Lesson Notes', BookOpen],
+  ] as const;
+
+  function move(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    const next = event.key === 'Home' ? 'overview' : event.key === 'End' ? 'notes' : tab === 'overview' ? 'notes' : 'overview';
+    setTab(next);
+    requestAnimationFrame(() => document.getElementById(`learn-focus-tab-${next}`)?.focus());
+  }
+
+  return (
+    <div className="learn-focus-study">
+      <div className="learn-focus-study__tabs" role="tablist" aria-label="Lesson details" onKeyDown={move}>
+        {tabs.map(([id, label, Icon]) => (
+          <button
+            key={id}
+            className="learn-focus-study__tab"
+            id={`learn-focus-tab-${id}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            aria-controls={`learn-focus-panel-${id}`}
+            tabIndex={tab === id ? 0 : -1}
+            onClick={() => setTab(id)}
+          >
+            <Icon className="icon icon--small" aria-hidden="true" />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="learn-focus-study__content" role="tabpanel" id={`learn-focus-panel-${tab}`} tabIndex={0}>
+        {tab === 'overview' ? <Overview notes={payload.notes} onSeek={onSeek} /> : <LessonNotes notes={payload.notes} onSeek={onSeek} />}
+      </div>
+    </div>
+  );
+}
+
 function StudyImage({ url, alt }: { url: string; alt: string }) {
   const [expanded, setExpanded] = useState(false);
   return (
@@ -232,12 +276,12 @@ function Transcript({ kind, transcript, time, onSeek }: { kind: LessonPayload['k
   if (transcript.status === 'pending') return <p className="learn-copy">The transcript for this lesson is still being prepared.</p>;
   if (transcript.status !== 'ready') return <p className="learn-copy">A transcript hasn’t been published for this lesson yet.</p>;
   const needle = query.trim().toLowerCase();
-  const visible = needle ? transcript.cues.filter((cue) => cue.text.toLowerCase().includes(needle)) : transcript.cues;
+  const paragraphs = groupTranscriptCues(transcript.cues);
+  const visible = needle ? paragraphs.filter((paragraph) => paragraph.text.toLowerCase().includes(needle)) : paragraphs;
   const active = activeCueIndex(transcript.cues, time);
   return (
     <TranscriptList
-      cues={transcript.cues}
-      visible={visible}
+      paragraphs={visible}
       active={active}
       query={query}
       follow={follow && !needle}
@@ -252,10 +296,9 @@ function Transcript({ kind, transcript, time, onSeek }: { kind: LessonPayload['k
 }
 
 function TranscriptList({
-  cues, visible, active, query, follow, auto, activeRef, onQuery, onFollow, onPause, onSeek,
+  paragraphs, active, query, follow, auto, activeRef, onQuery, onFollow, onPause, onSeek,
 }: {
-  cues: TranscriptCue[];
-  visible: TranscriptCue[];
+  paragraphs: TranscriptParagraph[];
   active: number;
   query: string;
   follow: boolean;
@@ -278,18 +321,17 @@ function TranscriptList({
     <div className="learn-transcript">
       <div className="learn-search">
         <SearchInput label="Search transcript" value={query} placeholder="Find a word or phrase" onChange={(event) => onQuery(event.target.value)} />
-        <p className="learn-search__count">{query.trim() ? `${visible.length} ${visible.length === 1 ? 'match' : 'matches'}` : `${cues.length} lines`}</p>
+        <p className="learn-search__count">{query.trim() ? `${paragraphs.length} ${paragraphs.length === 1 ? 'match' : 'matches'}` : `${paragraphs.length} paragraphs`}</p>
       </div>
-      {visible.length === 0 ? <p className="learn-copy">No transcript lines match that search.</p> : (
+      {paragraphs.length === 0 ? <p className="learn-copy">No transcript paragraphs match that search.</p> : (
         <ol className="learn-cues" onScroll={onPause}>
-          {visible.map((cue) => {
-            const index = cues.indexOf(cue);
-            const current = index === active;
+          {paragraphs.map((paragraph) => {
+            const current = paragraph.cueIndexes.includes(active);
             return (
-              <li key={`${cue.start}-${cue.text}`}>
-                <button ref={current ? activeRef : undefined} className={current ? 'learn-cue is-active' : 'learn-cue'} type="button" aria-current={current ? 'true' : undefined} onClick={() => onSeek(cue.start)}>
-                  <span>{formatClock(cue.start)}</span>
-                  <span>{highlight(cue.text, query)}</span>
+              <li key={`${paragraph.start}-${paragraph.text}`}>
+                <button ref={current ? activeRef : undefined} className={current ? 'learn-cue is-active' : 'learn-cue'} type="button" aria-current={current ? 'true' : undefined} onClick={() => onSeek(paragraph.start)}>
+                  <span>{formatClock(paragraph.start)}</span>
+                  <span>{highlight(paragraph.text, query)}</span>
                 </button>
               </li>
             );
@@ -380,7 +422,13 @@ function MyNotes({
         <div className="learn-note-form__actions"><Button type="submit" size="small" disabled={!draft.trim() || saving}>{saving ? 'Saving…' : 'Save note'}</Button>{saved && <span className="learn-note-saved" role="status"><Check className="icon icon--small" aria-hidden="true" />Saved</span>}</div>
       </form>
       {notes.length === 0 ? (
-        <p className="learn-copy learn-mine__hint">Notes you save here stay with this lesson.</p>
+        <section className="learn-notes-empty-panel" aria-labelledby="learn-saved-notes-heading">
+          <div className="learn-section-head learn-section-head--compact">
+            <h3 id="learn-saved-notes-heading">Saved notes</h3>
+            <p>0</p>
+          </div>
+          <p className="learn-copy">Notes you save here stay with this lesson.</p>
+        </section>
       ) : (
         <>
           <div className="learn-section-head learn-section-head--compact">

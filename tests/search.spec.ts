@@ -79,3 +79,11 @@ test('universal search finds existing pages, settings and coaching', async ({ re
     expect(payload.groups.flatMap((group: { hits: { href: string }[] }) => group.hits).some((hit: { href: string }) => hit.href === href)).toBeTruthy();
   }
 });
+
+
+test('unrelated natural-language queries do not match coaching through filler words', async ({ request }) => {
+  const response = await request.get('/api/search?category=coaching&q=' + encodeURIComponent('how do I find a volcano'));
+  expect(response.ok()).toBeTruthy();
+  const payload = await response.json();
+  expect(payload.groups[0].hits).toEqual([]);
+});

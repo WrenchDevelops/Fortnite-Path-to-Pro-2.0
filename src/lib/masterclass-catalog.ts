@@ -1,6 +1,7 @@
 import type { CategorySlug } from './categories';
 import type { Lesson } from './masterclasses';
 import { siteAsset } from './site-assets';
+import { catalogEntry } from './payments/catalog';
 
 export type CourseModule = { id: string; title: string; lessons: Lesson[] };
 
@@ -68,7 +69,6 @@ const listPrices = {
   intermediate: { monthly: 25, yearly: 250 },
   advanced: { monthly: 50, yearly: 500 },
   fighting: { once: 100 },
-  coaching: { season: 500, advancedSeason: 2500 },
 } as const;
 
 /** Creator avatars for masterclass attribution (Cloudflare R2). */
@@ -133,13 +133,15 @@ export function summarizeCourse(modules: CourseModule[]) {
 
 export function billingFor(slug: CategorySlug, input: { hasMonthly: boolean; hasYearly: boolean; oneTime: boolean; checkoutUrl: string | null }): CourseBilling {
   if (slug === 'coaching') {
+    const season = catalogEntry('coaching:season')?.amount ?? null;
+    const advancedSeason = catalogEntry('coaching:advanced-season')?.amount ?? null;
     return {
       model: 'season',
       monthly: null,
       yearly: null,
       once: null,
-      season: listPrices.coaching.season,
-      advancedSeason: listPrices.coaching.advancedSeason,
+      season: season == null ? null : season / 100,
+      advancedSeason: advancedSeason == null ? null : advancedSeason / 100,
       checkoutUrl: null,
     };
   }

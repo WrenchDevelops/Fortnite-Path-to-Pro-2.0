@@ -6,16 +6,19 @@ import { accessForCourse, hasCourseAccess, type PaymentRecord } from '../masterc
 import { catalogEntry, resolveSelections } from './catalog';
 
 export function stripeClient() {
-  const key = process.env.STRIPE_SECRET_KEY || '';
+  const fixtureMode = process.env.STRIPE_MODE === 'test'
+    && process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:18089'
+    && process.env.FIREBASE_AUTH_EMULATOR_HOST === '127.0.0.1:19099'
+    && Number.isInteger(Number(process.env.STRIPE_TEST_FIXTURE_PORT));
+  const key = fixtureMode ? `sk_test_${'a'.repeat(24)}` : (process.env.STRIPE_SECRET_KEY || '');
   const mode = process.env.STRIPE_MODE;
   if (process.env.STRIPE_PAYMENTS_ENABLED !== 'true' || !key || !['test', 'live'].includes(mode || '') || !new RegExp(`^[sr]k_${mode}_`).test(key)) throw new Error('Payments are not configured.');
   // Isolated local integration tests can use a loopback Stripe fixture only when
   // both Firebase emulators and test-mode keys are explicitly configured.
   const fixturePort = Number(process.env.STRIPE_TEST_FIXTURE_PORT);
-  if (process.env.NODE_ENV !== 'production' && mode === 'test' && process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === 'demo-path-to-pro-payments' && process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:18089' && process.env.FIREBASE_AUTH_EMULATOR_HOST === '127.0.0.1:19099' && Number.isInteger(fixturePort) && fixturePort > 1024 && fixturePort < 65536) return new Stripe(key, { host: '127.0.0.1', port: fixturePort, protocol: 'http' });
+  if (mode === 'test' && process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:18089' && process.env.FIREBASE_AUTH_EMULATOR_HOST === '127.0.0.1:19099' && Number.isInteger(fixturePort) && fixturePort > 1024 && fixturePort < 65536) return new Stripe(key, { host: '127.0.0.1', port: fixturePort, protocol: 'http' });
   return new Stripe(key);
 }
-
 function siteOrigin() {
   const value = process.env.PAYMENTS_ORIGIN || '';
   const url = new URL(value);
@@ -60,6 +63,12 @@ export async function customerForUser(uid: string, email?: string) {
   return customer.id;
 }
 
+export async function existingCustomerForUser(uid: string) {
+  const db = getFirestore(getFirebaseAdminApp());
+  const customer = (await db.collection('paymentCustomers').doc(uid).get()).get('customerId');
+  return typeof customer === 'string' && customer.startsWith('cus_') ? customer : null;
+}
+
 export async function hasPremiumMembership(uid: string) {
   const payments = await getFirestore(getFirebaseAdminApp()).collection('users').doc(uid).collection('payments').get();
   return hasCourseAccess(accessForCourse('premium-membership', payments.docs.map(doc => {
@@ -99,31 +108,24 @@ export async function createCheckout(uid: string, email: string | undefined, inp
     if (!coupon) throw new Error('Premium discount is not configured.');
     const details = await stripe.coupons.retrieve(coupon);
     const applicable = details.applies_to?.products ?? [];
-    if (!details.valid || details.percent_off !== 10 || details.duration !== 'once' || discountable.some(x => !applicable.includes(x.productId)) || resolved.some(x => !x.entry.discountable && applicable.includes(x.productId))) throw new Error('Premium discount configuration is invalid.');
+    if (!details.valid || details.percent_off !== 10 || details.duration !== 'forever' || discountable.some(x => !applicable.includes(x.productId)) || resolved.some(x => !x.entry.discountable && applicable.includes(x.productId))) throw new Error('Premium discount configuration is invalid.');
   }
   const customer = await customerForUser(uid, email);
   const intentRef = db.collection('paymentCheckoutIntents').doc();
   await intentRef.create({ uid, customerId: customer, entries: resolved.map(x => ({ key: x.entry.key, priceId: x.price.id, courseId: x.entry.courseId, interval: x.entry.interval })), createdAt: Date.now(), status: 'created' });
   const session = await stripe.checkout.sessions.create({
     mode: entries.some(entry => entry.interval) ? 'subscription' : 'payment',
+    ui_mode: 'elements',
     customer,
     line_items: resolved.map(x => ({ price: x.price.id, quantity: 1 })),
     ...(coupon ? { discounts: [{ coupon }] } : {}),
+    ...(!coupon ? { allow_promotion_codes: true } : {}),
     client_reference_id: intentRef.id,
     metadata: { checkoutIntentId: intentRef.id },
-    success_url: `${origin}/checkout?payment=complete`,
-    cancel_url: `${origin}/checkout?payment=cancelled`,
+    return_url: `${origin}/checkout?payment=complete`,
     integration_identifier: `path-to-pro-${crypto.randomUUID().replace(/[^a-z]/g, '').slice(0, 8).padEnd(8, 'a')}`,
   }, { idempotencyKey: `checkout-${intentRef.id}` });
-  if (!session.url) throw new Error('Checkout is unavailable.');
+  if (!session.client_secret) throw new Error('Checkout is unavailable.');
   await intentRef.set({ sessionId: session.id }, { merge: true });
-  return session.url;
-}
-
-export async function createPortal(uid: string) {
-  const stripe = stripeClient();
-  const ref = await getFirestore(getFirebaseAdminApp()).collection('paymentCustomers').doc(uid).get();
-  const customer = ref.get('customerId');
-  if (typeof customer !== 'string' || !customer.startsWith('cus_')) throw new Error('No billing account is connected.');
-  return (await stripe.billingPortal.sessions.create({ customer, return_url: `${siteOrigin()}/settings` })).url;
+  return session.client_secret;
 }

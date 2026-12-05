@@ -14,7 +14,7 @@ export function getFirebaseAdminApp(): App {
     : applicationDefault();
   return initializeApp({
     credential,
-    projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+    projectId: process.env.FIREBASE_EMULATOR_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
     databaseURL: process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL,
   }, appName);
 }

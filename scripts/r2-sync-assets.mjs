@@ -61,6 +61,7 @@ const SOURCES = [
   { local: 'Screenshots', prefix: 'screenshots' },
   { local: 'Character designs', prefix: 'character-designs' },
   { local: 'public', prefix: '' },
+  { local: 'src/assets', prefix: 'assets' },
 ];
 
 const client = new S3Client({

@@ -24,7 +24,7 @@ export function DiscoveryTrailer() {
           />
         ) : (
           <button type="button" className="discover-trailer__play" aria-label="Play the official masterclass trailer" onClick={() => setPlaying(true)}>
-            <img src={siteAsset('/discover/official-trailer.webp')} alt="" width={1280} height={720} fetchPriority="high" />
+            <img src={siteAsset('/discover/path-to-pro-video-thumbnail.png')} alt="" width={1280} height={720} fetchPriority="high" />
             <span className="discover-trailer__icon"><Play size={24} fill="currentColor" aria-hidden="true" /></span>
           </button>
         )}

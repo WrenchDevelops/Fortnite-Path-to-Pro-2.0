@@ -7,11 +7,11 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getFirebaseAdminApp } from '../firebase-admin';
 import { usernameError, type LocalProfile } from '../profile/local-profile';
 import { countryCodes, countryName } from '../profile/country';
-import { birthYearError, canonicalRegion, formatPowerRanking, invalidBirthYear, inputs, languages, parsePowerRanking, pingLabels, platforms, playstyles, playtimeLabels, powerRankingChanged, powerRankingCooldownMessage, powerRankingNextAvailableAt, powerRankingUpdatedAtIso, regions, roles, skills } from '../profile/options';
+import { birthYearError, canonicalRegion, formatPowerRanking, invalidBirthYear, inputs, languages, parsePowerRanking, pingLabels, platforms, playstyles, playtimeLabels, powerRankingChanged, powerRankingCooldownMessage, powerRankingNextAvailableAt, powerRankingUpdatedAtIso, regions, roles, sanitizeOtherLanguages, skills } from '../profile/options';
 import { heldOwnerId } from '../profile/username-registry';
 import { getR2Storage } from '../r2';
 import { playerSearchFields } from '../search/player-index';
-import { fortniteTrackerLinkHint, fortniteTrackerUrl } from '../profile/banner';
+import { fortniteTrackerLinkHint, fortniteTrackerUrl, profileBannerPosition } from '../profile/banner';
 import { competitiveOnboardingReady, competitiveOnboardingRequirementError } from '../profile/competitive-onboarding';
 import { trioFinderReady, trioFinderRequirementError } from '../profile/trio-readiness';
 import { publicAvatarUrl, publicBannerUrl } from '../sharing/public-profile';
@@ -61,7 +61,7 @@ export async function userFromRequest(request: Request) {
   const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
   if (!token) return null;
   try {
-    return await getAuth(getFirebaseAdminApp()).verifyIdToken(token);
+    return await getAuth(getFirebaseAdminApp()).verifyIdToken(token, true);
   } catch (error) {
     if (error instanceof AccountError) throw error;
     const code = typeof error === 'object' && error && 'code' in error ? String(error.code) : '';
@@ -389,7 +389,7 @@ function sanitize(input: unknown, uid: string): Partial<LocalProfile> & { onboar
   if ('preferredLanguage' in body) updates.preferredLanguage = choice(body.preferredLanguage, languages);
   if ('playtime' in body) updates.playtime = choice(body.playtime, playtimeLabels);
   if ('secondaryRoles' in body) updates.secondaryRoles = selection(body.secondaryRoles, [...roles, 'None'], 'None').slice(0, roles.length);
-  if ('otherLanguages' in body) updates.otherLanguages = selection(body.otherLanguages, [...languages, 'None'], 'None').filter((language) => language !== updates.preferredLanguage);
+  if ('otherLanguages' in body) updates.otherLanguages = sanitizeOtherLanguages(body.otherLanguages, typeof updates.preferredLanguage === 'string' ? updates.preferredLanguage : '');
   if ('age' in body) {
     const age = body.age;
     if (age !== '' && (typeof age !== 'string' || invalidBirthYear(age))) throw new AccountError(birthYearError, 400);
@@ -411,6 +411,10 @@ function sanitize(input: unknown, uid: string): Partial<LocalProfile> & { onboar
     updates.links = links as string[];
   }
   if ('banner' in body) updates.banner = bannerUrl(body.banner, uid);
+  if ('bannerPosition' in body) {
+    if (typeof body.bannerPosition !== 'string') throw new AccountError('The account details could not be read.', 400);
+    updates.bannerPosition = profileBannerPosition(body.bannerPosition);
+  }
   if ('avatar' in body) updates.avatar = avatarUrl(body.avatar, uid);
   if ('onboardingComplete' in body) {
     if (typeof body.onboardingComplete !== 'boolean') throw new AccountError('The account details could not be read.', 400);
@@ -468,6 +472,7 @@ function toProfile(value: StoredAccount): LocalProfile {
     about: text(value.about),
     avatar: text(value.avatar),
     banner: publicBannerUrl(value.banner) || profileLink(value.banner) || '',
+    bannerPosition: profileBannerPosition(value.bannerPosition),
     country: countryName(value.country) ? text(value.country) : '',
     region: (regions as readonly string[]).includes(canonicalRegion(value.region)) ? canonicalRegion(value.region) : '',
     mainRole: text(value.mainRole),
@@ -478,7 +483,7 @@ function toProfile(value: StoredAccount): LocalProfile {
     playstyle: kept(value.playstyle, playstyles),
     ping: kept(value.ping, pingLabels),
     preferredLanguage: kept(value.preferredLanguage, languages),
-    otherLanguages: Array.isArray(value.otherLanguages) ? selection(value.otherLanguages, [...languages, 'None'], 'None').filter((language) => language !== kept(value.preferredLanguage, languages)) : [],
+    otherLanguages: sanitizeOtherLanguages(value.otherLanguages, kept(value.preferredLanguage, languages)),
     playtime: text(value.playtime),
     age: text(value.age),
     powerRanking: text(value.powerRanking),
