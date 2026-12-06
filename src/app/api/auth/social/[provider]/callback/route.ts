@@ -63,7 +63,7 @@ export async function GET(request: Request, context: {params: Promise<{provider:
    await db.collection('users').doc(connectionUid).set({connections: {[id]: {id: subject, ...(displayName ? {displayName} : {}), connectedAt: Date.now()}}, updatedAt: Date.now()}, {merge: true});
   }
   const customToken = connectionUid ? '' : await getAuth(getFirebaseAdminApp()).createCustomToken(`${id}:${subject}`);
-  const response = NextResponse.redirect(connectionUid ? `${base}/settings/connected-accounts?social=connected` : `${base}/login?social=complete`);
+  const response = NextResponse.redirect(connectionUid ? `${base}/settings/connected-accounts?social=connected` : `${base}/login?social=complete&provider=${id}`);
   response.cookies.set(stateCookie, '', {...cookieOptions, maxAge:0});
   response.cookies.set(connectCookie, '', {...cookieOptions, maxAge:0});
   response.cookies.set(pkceCookie, '', {...cookieOptions, maxAge:0});

@@ -1,7 +1,7 @@
 'use client';
 
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
-import { Bookmark, Check, ChevronLeft, ChevronRight, Lock, PanelRight, RectangleHorizontal } from 'lucide-react';
+import { Bookmark, Check, ChevronLeft, ChevronRight, Lock, PanelRight } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -284,23 +284,13 @@ export function Classroom({ course, lessonId }: { course: ClassroomCourse; lesso
     <div className={`learn${railOpen ? '' : ' learn--rail-closed'}${theater ? ' learn--theater' : ''}`} style={accent}>
       <header className="learn-bar">
         <CatalogBreadcrumb items={catalogBreadcrumbTrail(`/${course.slug}`).map((item, index, list) => index === list.length - 1 ? { ...item, href: `/${course.slug}` } : item)} />
-        {(!railOpen || theater) && <div className="learn-bar__tools">
-          <Button className="learn-tool" variant="icon-only" size="small" aria-pressed={railOpen} aria-label={railOpen ? 'Hide course content' : 'Show course content'} onClick={() => {
-            const next = !railOpen;
-            sessionStorage.setItem(`learn-rail:${course.slug}`, next ? 'open' : 'closed');
-            setRailOpen(next);
+        {!railOpen && !theater && <div className="learn-bar__tools">
+          <Button className="learn-tool" variant="icon-only" size="small" aria-label="Show course content" onClick={() => {
+            sessionStorage.setItem(`learn-rail:${course.slug}`, 'open');
+            setRailOpen(true);
           }}>
             <PanelRight className="icon" />
           </Button>
-          {watchable && (
-            <Button className="learn-tool" variant="icon-only" size="small" aria-pressed={theater} aria-label={theater ? 'Exit theater mode' : 'Enter theater mode'} onClick={() => {
-              const next = !theater;
-              sessionStorage.setItem(`learn-theater:${course.slug}`, next ? 'on' : 'off');
-              setTheater(next);
-            }}>
-              <RectangleHorizontal className="icon" />
-            </Button>
-          )}
         </div>}
       </header>
       <div className="learn-body">

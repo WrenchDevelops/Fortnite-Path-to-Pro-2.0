@@ -1,5 +1,4 @@
 import { redirect } from 'next/navigation';
-import { toolkitRoot } from '../toolkit/shared';
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -11,5 +10,5 @@ export default async function Home({ searchParams }: { searchParams: SearchParam
     }
   }
 
-  redirect(query.size ? `${toolkitRoot}?${query}` : toolkitRoot);
+  redirect(query.size ? `/discover?${query}` : '/discover');
 }

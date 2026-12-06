@@ -335,7 +335,7 @@ export async function readLessonDelivery(slug: Masterclass['slug'], lessonId: st
   const doc = await getFirestore(getFirebaseAdminApp()).collection('courses').doc(courseIds[slug]).get();
   const data = doc.data();
   if (!data || data.isPublic !== true || !Array.isArray(data.sections)) return { status: 404 as const, error: 'This lesson is not available.' };
-  let lesson: { type?: string; isVisible?: boolean; isFreePreview?: boolean; videoUrl?: unknown; textBody?: unknown; blocks?: unknown; captionVideoId?: unknown; videoDurationSeconds?: unknown; duration?: unknown } | null = null;
+  let lesson: { type?: string; isVisible?: boolean; isFreePreview?: boolean; videoUrl?: unknown; textBody?: unknown; blocks?: unknown; captionVideoId?: unknown; videoDurationSeconds?: unknown; duration?: unknown; gaplessReplayUrl?: unknown } | null = null;
   for (const section of data.sections) {
     if (!Array.isArray(section.lessons)) continue;
     const match = section.lessons.find((item: { id?: string }) => item.id === lessonId);
@@ -358,7 +358,13 @@ export async function readLessonDelivery(slug: Masterclass['slug'], lessonId: st
     return body || study.notes.length ? { status: 200 as const, kind: 'text' as const, body, durationSeconds, ...study } : { status: 404 as const, error: 'This lesson is not available.' };
   }
   const url = publicAsset(lesson.videoUrl, '/');
-  return url ? { status: 200 as const, kind: 'video' as const, url, durationSeconds, ...study } : { status: 404 as const, error: 'This lesson video is not available.' };
+  const scheduleReplay = 'https://gapless.gg/embed/fn/76ecfa554107e9c30b4451d7/tools/replay-analyzer?job=19707f5f-01bb-4cad-bc03-aa75723182c1';
+  const gaplessReplayUrl = slug === 'beginner' && lessonId === 'e3a61ccf-878f-4e92-8891-c41552d56270'
+    ? scheduleReplay
+    : typeof lesson.gaplessReplayUrl === 'string' && lesson.gaplessReplayUrl
+      ? lesson.gaplessReplayUrl
+      : 'https://gapless.gg/embed/replay/76ecfa554107e9c30b4451d7/25e154a5-0ce4-4e8b-b383-109513e06287';
+  return url ? { status: 200 as const, kind: 'video' as const, url, durationSeconds, ...study, gaplessReplayUrl } : { status: 404 as const, error: 'This lesson video is not available.' };
 }
 
 /** Only return public card metadata. Never serialize course documents or lesson URLs. */

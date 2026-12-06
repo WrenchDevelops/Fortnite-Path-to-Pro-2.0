@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Clock3, Copy, Link2, UserRound, UsersRound } from 'lucide-react';
+import { ArrowRight, Check, Clock3, Copy, Link2, UserRound, UsersRound } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { currentUser } from '../../../lib/account/client';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
@@ -89,7 +89,7 @@ export function TrioSettings() {
   const currentUid = useMemo(() => currentUser()?.uid || '', [trios]);
   return <section className="settings-surface settings-trio" aria-labelledby="trio-settings-title">
     <div className="settings-trio__heading"><div><h3 id="trio-settings-title">Pending trio roster</h3><p>Reserve a spot for up to two eligible teammates. Invitations expire after 48 hours and release their slot automatically.</p></div><UsersRound size={22} aria-hidden="true" /></div>
-    {!trios.length && <div className="settings-trio__empty"><p>Start with your slot reserved.</p><Button type="button" variant="secondary" disabled={busy} onClick={() => action('create')}>Create a trio</Button></div>}
+    {!trios.length && <div className="settings-trio__empty"><div><strong>No trio yet</strong><p>Find players to team up with, then invite them to your roster.</p></div><Button href="/players" variant="secondary" trailingIcon={<ArrowRight size={16} />}>Find players</Button></div>}
     {trios.map((trio) => {
       const occupied = trio.memberCount + trio.invitationCount;
       const openSlots = Math.max(0, 3 - occupied);

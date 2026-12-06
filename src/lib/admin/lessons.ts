@@ -7,6 +7,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getFirebaseAdminApp } from '../firebase-admin';
 import { masterclassCourseId } from '../masterclasses-server';
 import { masterclasses, type MasterclassSlug } from '../masterclasses';
+import { isGaplessReplayUrl } from '../lesson-study';
 import { getR2Storage } from '../r2';
 import { AdminError } from './auth';
 
@@ -173,6 +174,12 @@ export async function publishLesson(input: unknown) {
     ? body.lessonId
     : lessonIdFromTitle(title);
   const freePreview = body.freePreview === true;
+  const replayInput = optionalText(body.gaplessReplayUrl, 500);
+  let gaplessReplayUrl = '';
+  if (replayInput) {
+    if (!isGaplessReplayUrl(replayInput)) throw new AdminError('Enter a valid GAPLESS replay or replay analyzer URL.', 400);
+    gaplessReplayUrl = new URL(replayInput).href;
+  }
   const durationSeconds = typeof body.durationSeconds === 'number' && Number.isFinite(body.durationSeconds) && body.durationSeconds > 0
     ? Math.round(body.durationSeconds)
     : undefined;
@@ -187,6 +194,7 @@ export async function publishLesson(input: unknown) {
     isVisible: true,
     isFreePreview: freePreview,
     videoUrl,
+    ...(gaplessReplayUrl ? { gaplessReplayUrl } : {}),
     ...(description ? { textBody: description } : {}),
     ...(durationSeconds ? { videoDurationSeconds: durationSeconds } : {}),
   };

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { ArrowRight, Info, Tag } from 'lucide-react';
 import { useCheckout } from '../shell/checkout';
@@ -51,8 +52,11 @@ export function CheckoutPage() {
   const [startingPayment, setStartingPayment] = useState(false);
   const [clientSecret, setClientSecret] = useState('');
   const [authToken, setAuthToken] = useState('');
+  const [mounted, setMounted] = useState(false);
   const paymentsEnabled = process.env.NEXT_PUBLIC_PAYMENTS_ENABLED === 'true';
   const selection = JSON.stringify(cart.lines.map((line) => ({ slug: line.id, billing: line.billing })));
+
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     try { return onAuthStateChanged(getAuth(getFirebaseWebApp()), user => { if (!user) setAuthToken(''); else void user.getIdToken().then(setAuthToken).catch(() => setAuthToken('')); }); }
@@ -116,6 +120,7 @@ export function CheckoutPage() {
   }
 
   return (
+    <>
     <div className="checkout-page app-page-frame">
       <div className="checkout-scroll">
         <div className="checkout-layout">
@@ -243,7 +248,6 @@ export function CheckoutPage() {
                 </dl>
                 {!clientSecret ? <>
                   <Button className="checkout-pay" size="large" type="button" disabled={!paymentsEnabled || startingPayment || loading || !!error || !items.length} onClick={startPayment}>{startingPayment ? 'Preparing secure payment…' : 'Continue to payment'}</Button>
-                  {paymentError && <p className="checkout-error" role="alert">{paymentError}</p>}
                   <p className="checkout-muted checkout-payment-note">{paymentsEnabled ? 'Payment details and promotion codes stay on this page.' : 'Payment is not connected yet.'}</p>
                 </> : <NativeCheckoutForm clientSecret={clientSecret} onComplete={() => setPaymentError('Payment submitted. Your access will appear as soon as Stripe confirms it.')} />}
                 <p className="checkout-disclaimer">
@@ -255,5 +259,10 @@ export function CheckoutPage() {
         </div>
       </div>
     </div>
+    {mounted && paymentError && createPortal(
+      <p className="checkout-error-toast" role="alert">{paymentError}</p>,
+      document.body,
+    )}
+    </>
   );
 }

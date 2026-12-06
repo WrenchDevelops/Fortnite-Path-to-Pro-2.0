@@ -2,7 +2,7 @@ import { Folder, SlidersHorizontal, UserRound, type LucideIcon } from 'lucide-re
 
 export const settingsGroups: { name: string; icon: LucideIcon; items: [string, string][] }[] = [
   { name: 'Profile', icon: UserRound, items: [['about', 'About'], ['competitive-profile', 'Competitive profile']] },
-  { name: 'Account', icon: Folder, items: [['connected-accounts', 'Sign-in accounts'], ['memberships', 'Memberships'], ['payment-methods', 'Payment methods'], ['security', 'Security']] },
+  { name: 'Account', icon: Folder, items: [['connected-accounts', 'Sign-in accounts'], ['memberships', 'Memberships'], ['payment-methods', 'Billing'], ['security', 'Security']] },
   { name: 'Preferences', icon: SlidersHorizontal, items: [['notifications', 'Notifications'], ['privacy-safety', 'Privacy & safety'], ['blocked-accounts', 'Blocked accounts']] },
 ];
 

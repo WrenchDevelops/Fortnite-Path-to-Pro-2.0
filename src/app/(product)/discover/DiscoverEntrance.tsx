@@ -339,7 +339,11 @@ export function DiscoverEntrance({ children }: DiscoverEntranceProps) {
   return (
     <MotionConfig reducedMotion="user">
       <div className="discover__hero" aria-hidden="true">
-        <img className="discover__hero-image" src={siteAsset('/assets/discover-hero.jpg')} alt="" />
+        <img
+          className="discover__hero-image"
+          src="/discover/discover-hero-fortnite.png"
+          alt=""
+        />
         <video ref={videoRef} className="discover__hero-image discover__hero-video" muted playsInline preload="metadata" aria-hidden="true" />
         <div className="discover__hero-shade" />
       </div>

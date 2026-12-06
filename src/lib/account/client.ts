@@ -8,6 +8,19 @@ export type AccountUpdate = Partial<LocalProfile> & { onboardingComplete?: boole
 export type ProviderId = 'google' | 'discord' | 'twitch' | 'epic' | 'x';
 export type ExternalProviderId = 'discord' | 'twitch' | 'epic' | 'x';
 const TRIO_INVITE_KEY = 'path-to-pro:trio-invite';
+const LAST_OAUTH_PROVIDER_KEY = 'path-to-pro:last-oauth-provider';
+const oauthProviderIds = ['google', 'discord', 'twitch', 'epic', 'x'] as const satisfies readonly ProviderId[];
+
+export function readLastOAuthProvider(): ProviderId | null {
+  try {
+    const value = localStorage.getItem(LAST_OAUTH_PROVIDER_KEY);
+    return oauthProviderIds.includes(value as ProviderId) ? value as ProviderId : null;
+  } catch { return null; }
+}
+
+function rememberLastOAuthProvider(id: ProviderId) {
+  try { localStorage.setItem(LAST_OAUTH_PROVIDER_KEY, id); } catch { /* storage is optional */ }
+}
 
 function validTrioInvite(value: string | null | undefined) {
   return Boolean(value && /^[A-Za-z0-9_-]{32,128}$/.test(value));
@@ -120,17 +133,19 @@ export async function signInWithProvider(id: ProviderId) {
     return new Promise<never>(() => {});
   }
   const result = await signInWithPopup(auth(), new GoogleAuthProvider());
+  rememberLastOAuthProvider(id);
   const created = getAdditionalUserInfo(result)?.isNewUser === true;
   if (created) { await saveAccount({ onboardingComplete: false, displayName: result.user.displayName || '' }).catch(() => undefined); await notifyAccountCreated(result.user); }
   else await syncAccountFromServer();
   return { created };
 }
 
-export async function finishSocialSignIn() {
+export async function finishSocialSignIn(id: ExternalProviderId) {
   const response = await fetch('/api/auth/social/finish', {method:'POST', cache:'no-store'});
   const payload = await response.json() as {token?: string; error?: string};
   if (!response.ok || !payload.token) throw new Error(payload.error || 'Could not complete sign-in. Please try again.');
   const result = await signInWithCustomToken(auth(), payload.token);
+  rememberLastOAuthProvider(id);
   const created = getAdditionalUserInfo(result)?.isNewUser === true;
   if (created) { await saveAccount({onboardingComplete:false}).catch(() => undefined); await notifyAccountCreated(result.user); }
   else await syncAccountFromServer();

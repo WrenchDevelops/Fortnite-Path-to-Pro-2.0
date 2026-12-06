@@ -1,7 +1,7 @@
 'use client';
 
 import { Captions, Maximize, Minimize, PanelRight, Pause, Play, RectangleHorizontal, Settings, Volume2, VolumeX, X } from 'lucide-react';
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { activeCueIndex, cuesToVtt, formatClock, type TranscriptCue } from '../../lib/lesson-study';
 
 export type LessonVideoHandle = {
@@ -41,13 +41,16 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
   const saveRef = useRef(onPlayback);
   const playingRef = useRef(onPlayingChange);
   const hideTimer = useRef(0);
+  const idleTimer = useRef(0);
   const suppressClick = useRef(false);
   const rateRef = useRef(1);
   const volumeRef = useRef(1);
   const mutedRef = useRef(false);
   const openSidebarAfterFull = useRef(false);
+  const sidebarResize = useRef<{ startX: number; startWidth: number } | null>(null);
   const [trackUrl, setTrackUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [idlePaused, setIdlePaused] = useState(false);
   const [shown, setShown] = useState(true);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -59,6 +62,8 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
   const [menu, setMenu] = useState<'speed' | 'quality' | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarWidth, setSidebarWidth] = useState(440);
+  const [sidebarResizing, setSidebarResizing] = useState(false);
   startRef.current = startAt;
   tickRef.current = onTick;
   saveRef.current = onPlayback;
@@ -83,6 +88,8 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
   useEffect(() => {
     resumed.current = false;
     setPlaying(false);
+    setIdlePaused(false);
+    window.clearTimeout(idleTimer.current);
     playingRef.current?.(false);
     setTime(0);
     setDuration(0);
@@ -124,8 +131,8 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
       }
     };
     const onTime = () => publish(false);
-    const onPause = () => { setPlaying(false); setShown(true); publish(true); playingRef.current?.(false); };
-    const onPlay = () => { setPlaying(true); playingRef.current?.(true); };
+    const onPause = () => { setPlaying(false); setShown(true); publish(true); playingRef.current?.(false); scheduleIdlePoster(); };
+    const onPlay = () => { window.clearTimeout(idleTimer.current); setIdlePaused(false); setPlaying(true); playingRef.current?.(true); };
     const onMeta = () => {
       setDuration(Number.isFinite(video.duration) ? video.duration : 0);
       setQuality(sourceQuality(video.videoHeight));
@@ -146,19 +153,24 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
     video.addEventListener('play', onPlay);
     video.addEventListener('loadedmetadata', onMeta);
     const onHide = () => { if (document.visibilityState === 'hidden') publish(true); };
-     const onFull = () => {
-       const isFullscreen = document.fullscreenElement === shellRef.current;
-       setFullscreen(isFullscreen);
-       if (isFullscreen && openSidebarAfterFull.current) {
-         openSidebarAfterFull.current = false;
-         setSidebarOpen(true);
-       }
-       if (!isFullscreen) setSidebarOpen(false);
-     };
+    const onFull = () => {
+      const isFullscreen = document.fullscreenElement === shellRef.current;
+      setFullscreen(isFullscreen);
+      if (isFullscreen && openSidebarAfterFull.current) {
+        openSidebarAfterFull.current = false;
+        setSidebarOpen(true);
+      }
+      // File pickers opened by embedded tools can force the browser out of
+      // fullscreen. Keep the lesson panel mounted so the integration remains
+      // available when the browser returns to the page.
+    };
     document.addEventListener('visibilitychange', onHide);
     document.addEventListener('fullscreenchange', onFull);
+    scheduleIdlePoster();
     return () => {
       publish(true);
+      window.clearTimeout(idleTimer.current);
+      window.clearTimeout(hideTimer.current);
       video.removeEventListener('timeupdate', onTime);
       video.removeEventListener('pause', onPause);
       video.removeEventListener('ended', onPause);
@@ -184,12 +196,39 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
     };
   }, [menu]);
 
+  function scheduleIdlePoster() {
+    window.clearTimeout(idleTimer.current);
+    if (!poster || !videoRef.current?.paused) return;
+    idleTimer.current = window.setTimeout(() => {
+      const shell = shellRef.current;
+      if (videoRef.current?.paused && !shell?.matches(':hover') && !shell?.contains(document.activeElement)) {
+        setIdlePaused(true);
+        setShown(false);
+      }
+    }, 5000);
+  }
+
   function reveal() {
     setShown(true);
+    window.clearTimeout(idleTimer.current);
     window.clearTimeout(hideTimer.current);
     hideTimer.current = window.setTimeout(() => {
        if (videoRef.current && !videoRef.current.paused && !menu && !sidebarOpen) setShown(false);
     }, 2400);
+  }
+
+  function onPointerLeave() {
+    if (!videoRef.current?.paused) return;
+    setShown(false);
+    scheduleIdlePoster();
+  }
+
+  function onFocusLeave(event: ReactFocusEvent<HTMLDivElement>) {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    if (videoRef.current?.paused) {
+      setShown(false);
+      scheduleIdlePoster();
+    }
   }
 
   function togglePlay() {
@@ -252,6 +291,41 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
     setShown(true);
   }
 
+  function startSidebarResize(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.preventDefault();
+    sidebarResize.current = { startX: event.clientX, startWidth: sidebarWidth };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setSidebarResizing(true);
+  }
+
+  function moveSidebarResize(event: ReactPointerEvent<HTMLDivElement>) {
+    const start = sidebarResize.current;
+    if (!start) return;
+    const maxWidth = Math.max(320, Math.min(960, window.innerWidth - 360));
+    setSidebarWidth(Math.min(maxWidth, Math.max(320, start.startWidth + start.startX - event.clientX)));
+  }
+
+  function endSidebarResize(event: ReactPointerEvent<HTMLDivElement>) {
+    sidebarResize.current = null;
+    setSidebarResizing(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  }
+
+  function resizeSidebarByKeyboard(event: ReactKeyboardEvent<HTMLDivElement>) {
+    const direction = event.key === 'ArrowLeft' ? 1 : event.key === 'ArrowRight' ? -1 : 0;
+    if (direction) {
+      event.preventDefault();
+      setSidebarWidth((width) => Math.min(960, Math.max(320, width + direction * 24)));
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      setSidebarWidth(320);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      setSidebarWidth(960);
+    }
+  }
+
   function onKeyDown(event: ReactKeyboardEvent<HTMLDivElement>) {
     const target = event.target;
     if (!(target instanceof HTMLElement)) return;
@@ -277,8 +351,12 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
   return (
     <div
       ref={shellRef}
-      className={`learn-player${shown || !playing || menu || sidebarOpen ? ' is-active' : ''}${playing ? ' is-playing' : ''}${fullscreen && sidebar ? ' has-sidebar' : ''}${sidebarOpen ? ' is-sidebar-open' : ''}`}
+      className={`learn-player${shown || menu || sidebarOpen ? ' is-active' : ''}${playing ? ' is-playing' : ''}${idlePaused ? ' is-idle-paused' : ''}${sidebar ? ' has-sidebar' : ''}${sidebarOpen ? ' is-sidebar-open' : ''}${sidebarResizing ? ' is-sidebar-resizing' : ''}`}
+      style={{ '--learn-sidebar-width': `${sidebarWidth}px` } as CSSProperties}
+      onMouseEnter={reveal}
       onMouseMove={reveal}
+      onMouseLeave={onPointerLeave}
+      onBlur={onFocusLeave}
       onPointerDown={() => {
         if (!shown && playing) suppressClick.current = true;
         reveal();
@@ -303,6 +381,7 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
         >
           {trackUrl && <track kind="captions" srcLang="en" label="English" src={trackUrl} />}
         </video>
+        {poster && <img className="learn-player__idle-poster" src={poster} alt="" aria-hidden="true" draggable={false} />}
         {captions && caption && <p className="learn-caption">{caption}</p>}
         {!playing && (
           <button className="learn-player__play" type="button" aria-label="Play" onClick={(event) => {
@@ -375,9 +454,24 @@ export const LessonVideo = forwardRef<LessonVideoHandle, {
         </div>
       </div>
       </div>
-      {sidebar && fullscreen && <aside className="learn-player__sidebar" aria-label="Lesson details" aria-hidden={!sidebarOpen}>
+      {sidebar && (fullscreen || sidebarOpen) && <aside className="learn-player__sidebar" aria-label="Lesson Details" aria-hidden={!sidebarOpen}>
+        <div
+          className="learn-player__sidebar-resize"
+          role="separator"
+          aria-label="Resize lesson details"
+          aria-orientation="vertical"
+          aria-valuemin={320}
+          aria-valuemax={960}
+          aria-valuenow={Math.round(sidebarWidth)}
+          tabIndex={sidebarOpen ? 0 : -1}
+          onPointerDown={startSidebarResize}
+          onPointerMove={moveSidebarResize}
+          onPointerUp={endSidebarResize}
+          onPointerCancel={endSidebarResize}
+          onKeyDown={resizeSidebarByKeyboard}
+        />
         <div className="learn-player__sidebar-head">
-          <span>Lesson details</span>
+          <span>Lesson Details</span>
           <button type="button" aria-label="Close lesson sidebar" onClick={() => setSidebarOpen(false)}><X className="icon icon--small" /></button>
         </div>
         {sidebar}

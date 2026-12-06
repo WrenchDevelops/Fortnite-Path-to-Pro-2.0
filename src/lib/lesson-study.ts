@@ -21,10 +21,25 @@ export type LessonPayload = {
   url: string | null;
   body: string | null;
   durationSeconds: number | null;
+  gaplessReplayUrl: string | null;
   notes: StudyBlock[];
   resources: StudyResource[];
   transcript: TranscriptPayload;
 };
+
+export function isGaplessReplayUrl(value: string) {
+  try {
+    const replay = new URL(value);
+    if (replay.protocol !== 'https:' || replay.hostname !== 'gapless.gg') return false;
+    if (/^\/embed\/replay\/[a-z0-9]+\/[0-9a-f-]+$/i.test(replay.pathname)) return replay.search === '' && replay.hash === '';
+    return /^\/embed\/fn\/[a-z0-9]+\/tools\/replay-analyzer$/i.test(replay.pathname)
+      && replay.searchParams.size === 1
+      && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(replay.searchParams.get('job') || '')
+      && replay.hash === '';
+  } catch {
+    return false;
+  }
+}
 
 export type NoteInline = { type: 'text'; text: string } | { type: 'time'; seconds: number; label: string };
 
@@ -150,11 +165,15 @@ export function payloadFromResponse(value: unknown): LessonPayload | null {
   const url = assetUrl(body.url, ['/']);
   if (body.kind === 'video' && !url) return null;
   const duration = typeof body.durationSeconds === 'number' && Number.isFinite(body.durationSeconds) ? body.durationSeconds : null;
+  const replay = typeof body.gaplessReplayUrl === 'string' ? body.gaplessReplayUrl : '';
+  let gaplessReplayUrl: string | null = null;
+  if (isGaplessReplayUrl(replay)) gaplessReplayUrl = new URL(replay).href;
   return {
     kind: body.kind,
     url,
     body: typeof body.body === 'string' ? body.body : null,
     durationSeconds: duration,
+    gaplessReplayUrl,
     notes,
     resources: parseResources(body.resources, notes),
     transcript: parseTranscript(body.transcript),

@@ -11,6 +11,7 @@ import { Textarea } from '../../../../components/ui/Textarea';
 import { onAuthStateChanged, getAuth, type User } from 'firebase/auth';
 import { getFirebaseWebApp } from '../../../../lib/firebase-client';
 import { masterclasses } from '../../../../lib/masterclasses';
+import { isGaplessReplayUrl } from '../../../../lib/lesson-study';
 
 const VIDEO_TYPES = ['video/mp4', 'video/webm', 'video/quicktime'];
 const MAX_BYTES = 2 * 1024 * 1024 * 1024;
@@ -22,6 +23,7 @@ type FormState = {
   slug: string;
   category: string;
   freePreview: boolean;
+  gaplessReplayUrl: string;
 };
 
 const previewCourses: AdminCourseOption[] = masterclasses.map((course) => ({
@@ -30,7 +32,7 @@ const previewCourses: AdminCourseOption[] = masterclasses.map((course) => ({
   sections: ['Getting started', 'Tournament strategy'],
 }));
 
-const empty: FormState = { title: '', description: '', slug: '', category: '', freePreview: false };
+const empty: FormState = { title: '', description: '', slug: '', category: '', freePreview: false, gaplessReplayUrl: '' };
 
 async function readError(response: Response, fallback: string) {
   try {
@@ -179,6 +181,9 @@ export function UploadLessonForm() {
     if (!form.slug) nextErrors.slug = 'Choose a masterclass.';
     if (!form.category.trim()) nextErrors.category = 'Enter a category.';
     if (!file) nextErrors.file = 'Choose a video to upload.';
+    if (form.gaplessReplayUrl.trim()) {
+      if (!isGaplessReplayUrl(form.gaplessReplayUrl.trim())) nextErrors.gaplessReplayUrl = 'Enter a valid GAPLESS replay or replay analyzer URL.';
+    }
     if (Object.keys(nextErrors).length) {
       setFieldErrors(nextErrors);
       return;
@@ -226,6 +231,7 @@ export function UploadLessonForm() {
           freePreview: form.freePreview,
           lessonId: upload.lessonId,
           videoUrl: upload.publicUrl,
+          gaplessReplayUrl: form.gaplessReplayUrl.trim(),
         }),
       });
       if (!publish.ok) throw new Error(await readError(publish, 'Could not publish this lesson.'));
@@ -350,6 +356,15 @@ export function UploadLessonForm() {
         checked={form.freePreview}
         disabled={busy}
         onChange={(event) => update('freePreview', event.target.checked)}
+      />
+
+      <Input
+        label="GAPLESS replay embed URL (optional)"
+        value={form.gaplessReplayUrl}
+        error={fieldErrors.gaplessReplayUrl}
+        disabled={busy}
+        placeholder="https://gapless.gg/embed/fn/.../tools/replay-analyzer?job=..."
+        onChange={(event) => update('gaplessReplayUrl', event.target.value)}
       />
 
       {progress && <p className="admin-upload__status" aria-live="polite">{progress}</p>}

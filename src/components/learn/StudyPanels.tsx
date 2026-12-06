@@ -7,6 +7,7 @@ import {
   Check,
   ExternalLink,
   FileText,
+  Gamepad2,
   Image as ImageIcon,
   Link2,
   ListChecks,
@@ -213,23 +214,31 @@ export function LessonNotes({ notes, onSeek }: { notes: LessonPayload['notes']; 
 
 /** Compact version of the redesigned study content for the fullscreen player. */
 export function FocusStudyPanel({ payload, onSeek }: { payload: LessonPayload; onSeek?: (seconds: number) => void }) {
-  const [tab, setTab] = useState<'overview' | 'notes'>('overview');
+  const [tab, setTab] = useState<'overview' | 'notes' | 'gapless'>('overview');
+  const [gaplessOpened, setGaplessOpened] = useState(false);
+  const [gaplessView, setGaplessView] = useState<'replay' | 'tools'>('replay');
+  const [toolsOpened, setToolsOpened] = useState(false);
   const tabs = [
     ['overview', 'Overview', ListChecks],
     ['notes', 'Lesson Notes', BookOpen],
+    ['gapless', 'GAPLESS', Gamepad2],
   ] as const;
 
   function move(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') return;
     event.preventDefault();
-    const next = event.key === 'Home' ? 'overview' : event.key === 'End' ? 'notes' : tab === 'overview' ? 'notes' : 'overview';
+    const order = tabs.map(([id]) => id);
+    const index = order.indexOf(tab);
+    const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? order.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + order.length) % order.length;
+    const next = order[nextIndex];
     setTab(next);
+    if (next === 'gapless') setGaplessOpened(true);
     requestAnimationFrame(() => document.getElementById(`learn-focus-tab-${next}`)?.focus());
   }
 
   return (
     <div className="learn-focus-study">
-      <div className="learn-focus-study__tabs" role="tablist" aria-label="Lesson details" onKeyDown={move}>
+      <div className="learn-focus-study__tabs" role="tablist" aria-label="Lesson Details" onKeyDown={move}>
         {tabs.map(([id, label, Icon]) => (
           <button
             key={id}
@@ -240,15 +249,57 @@ export function FocusStudyPanel({ payload, onSeek }: { payload: LessonPayload; o
             aria-selected={tab === id}
             aria-controls={`learn-focus-panel-${id}`}
             tabIndex={tab === id ? 0 : -1}
-            onClick={() => setTab(id)}
+            onClick={() => {
+              setTab(id);
+              if (id === 'gapless') setGaplessOpened(true);
+            }}
           >
             <Icon className="icon icon--small" aria-hidden="true" />
             <span>{label}</span>
           </button>
         ))}
       </div>
-      <div className="learn-focus-study__content" role="tabpanel" id={`learn-focus-panel-${tab}`} tabIndex={0}>
-        {tab === 'overview' ? <Overview notes={payload.notes} onSeek={onSeek} /> : <LessonNotes notes={payload.notes} onSeek={onSeek} />}
+      <div className="learn-focus-study__content">
+        <div className="learn-focus-study__panel" role="tabpanel" id="learn-focus-panel-overview" aria-labelledby="learn-focus-tab-overview" tabIndex={0} hidden={tab !== 'overview'}>
+          <Overview notes={payload.notes} onSeek={onSeek} />
+        </div>
+        <div className="learn-focus-study__panel" role="tabpanel" id="learn-focus-panel-notes" aria-labelledby="learn-focus-tab-notes" tabIndex={0} hidden={tab !== 'notes'}>
+          <LessonNotes notes={payload.notes} onSeek={onSeek} />
+        </div>
+        <div className="learn-focus-study__panel learn-focus-study__panel--gapless" role="tabpanel" id="learn-focus-panel-gapless" aria-labelledby="learn-focus-tab-gapless" tabIndex={0} hidden={tab !== 'gapless'}>
+          <div className="learn-gapless-tabs" role="tablist" aria-label="GAPLESS tools">
+            <button type="button" role="tab" aria-selected={gaplessView === 'replay'} onClick={() => setGaplessView('replay')}>Lesson replay</button>
+            <button type="button" role="tab" aria-selected={gaplessView === 'tools'} onClick={() => { setGaplessView('tools'); setToolsOpened(true); }}>Training tools</button>
+          </div>
+          <div role="tabpanel" hidden={gaplessView !== 'replay'}>
+            {gaplessOpened && payload.gaplessReplayUrl && <iframe
+              className="learn-gapless-replay"
+              src={payload.gaplessReplayUrl}
+              title="Fortnite replay by GAPLESS"
+              width="100%"
+              height="560"
+              style={{ border: 0, borderRadius: 12, aspectRatio: '16 / 9', height: 'auto' }}
+              loading="lazy"
+              allow="fullscreen"
+              allowFullScreen
+              referrerPolicy="strict-origin"
+            />}
+          </div>
+          <div role="tabpanel" hidden={gaplessView !== 'tools'}>
+            {toolsOpened && <iframe
+              className="learn-gapless-embed"
+              src="https://gapless.gg/embed/fn/76ecfa554107e9c30b4451d7"
+              title="Fortnite training by GAPLESS"
+              width="100%"
+              height="860"
+              style={{ border: 0, borderRadius: 12 }}
+              loading="lazy"
+              allow="fullscreen; clipboard-write"
+              allowFullScreen
+              referrerPolicy="strict-origin"
+            />}
+          </div>
+        </div>
       </div>
     </div>
   );

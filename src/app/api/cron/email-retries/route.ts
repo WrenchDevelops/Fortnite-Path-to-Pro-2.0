@@ -17,10 +17,10 @@ export async function POST(request: Request) {
   const docs = await getFirestore(getFirebaseAdminApp()).collection('emailDeliveries').where('status', '==', 'retry').where('retryAt', '<=', now).limit(20).get();
   let attempted = 0;
   for (const doc of docs.docs) {
-    const item = doc.get('retryPayload') as { id?: string; to?: string; subject?: string; content?: EmailContent; uid?: string | null; marketing?: boolean } | undefined;
+    const item = doc.get('retryPayload') as { id?: string; to?: string; subject?: string; content?: EmailContent; uid?: string | null; marketing?: boolean; previewTest?: boolean } | undefined;
     if (!item || typeof item.id !== 'string' || typeof item.to !== 'string' || typeof item.subject !== 'string' || !item.content) continue;
     attempted++;
-    try { await sendEmail({ id: item.id, to: item.to, subject: item.subject, content: item.content, ...(item.uid ? { uid: item.uid } : {}), marketing: item.marketing === true }); } catch { /* delivery remains queued with its next retry time */ }
+    try { await sendEmail({ id: item.id, to: item.to, subject: item.subject, content: item.content, ...(item.uid ? { uid: item.uid } : {}), marketing: item.marketing === true, previewTest: item.previewTest === true }); } catch { /* delivery remains queued with its next retry time */ }
   }
   return NextResponse.json({ attempted });
 }

@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { activeCueIndex, conceptTakeaway, cuesFromCaption, lessonOverview, noteInlines, studyFromLesson } from '../src/lib/lesson-study';
+import { activeCueIndex, conceptTakeaway, cuesFromCaption, isGaplessReplayUrl, lessonOverview, noteInlines, studyFromLesson } from '../src/lib/lesson-study';
+
+test('GAPLESS replay links accept analyzer jobs and reject other hosts', () => {
+  expect(isGaplessReplayUrl('https://gapless.gg/embed/fn/76ecfa554107e9c30b4451d7/tools/replay-analyzer?job=19707f5f-01bb-4cad-bc03-aa75723182c1')).toBe(true);
+  expect(isGaplessReplayUrl('https://gapless.gg/embed/replay/76ecfa554107e9c30b4451d7/25e154a5-0ce4-4e8b-b383-109513e06287')).toBe(true);
+  expect(isGaplessReplayUrl('https://evil.example/embed/fn/76ecfa554107e9c30b4451d7/tools/replay-analyzer?job=19707f5f-01bb-4cad-bc03-aa75723182c1')).toBe(false);
+});
 
 test('lesson study keeps instructor notes, diagrams, and transcript cues', () => {
   const notes = 'In this video I cover rotates.\n\nVideo resume:\n\nFind a spot\nHold surge\n\nText resume:\nStay patient at 12:40. See https://example.com/drop-map';

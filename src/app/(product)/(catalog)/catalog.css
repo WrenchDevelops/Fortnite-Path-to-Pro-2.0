@@ -167,6 +167,47 @@
   .mc-lesson { grid-template-columns: 96px minmax(0, 1fr); }
   .mc-lesson__meta { grid-column: 2; }
 }
+@media (max-width: 520px) {
+  .mc-checkout { padding: 12px; }
+  .mc-checkout__form { gap: 10px; }
+  .mc-checkout__plans { gap: 6px; }
+  .mc-checkout__plans[role='group'][aria-label='Coaching type'] { gap: 2px; }
+  .mc-checkout__plans[role='group'][aria-label='Coaching type'] button {
+    min-height: 38px;
+    padding-inline: 2px;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  .mc-checkout__plans[role='radiogroup'][aria-label='1:1 coaching duration'] .mc-checkout__plan { min-height: 44px; }
+  .mc-checkout__plans[role='radiogroup'][aria-label='1:1 coaching duration'] .mc-checkout__plan-body {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 10px;
+  }
+  .mc-checkout__plans[role='radiogroup'][aria-label='1:1 coaching duration'] .mc-checkout__plan-top { display: contents; }
+  .mc-checkout__plans[role='radiogroup'][aria-label='1:1 coaching duration'] .mc-checkout__plan-label {
+    order: 1;
+    margin-right: auto;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .mc-checkout__plans[role='radiogroup'][aria-label='1:1 coaching duration'] .mc-checkout__plan-price {
+    order: 2;
+    font-size: 18px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .mc-checkout__plans[role='radiogroup'][aria-label='1:1 coaching duration'] .mc-checkout__plan-meta {
+    order: 3;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .mc-module__panel, .mc-module__toggle svg, .mc-lesson, .mc-checkout, .mc-checkout__plan, .mc .ui-button { transition: none; }
 }

@@ -50,13 +50,13 @@ export type CoursePage = {
   durationLabel: string | null;
 };
 
-/** Configured public YouTube trailers. Coaching uses the platform trailer. */
+/** Configured public YouTube trailers. */
 export const masterclassTrailers: Record<CategorySlug, string> = {
   beginner: 'FFMQVj9vyvc',
   intermediate: 'CmUw8WLNEOI',
   advanced: 'gb9d1NmjwJQ',
   fighting: 'ScOMC6-kq-c',
-  coaching: 'FFMQVj9vyvc',
+  coaching: 'XeW5mYlIaLA',
 };
 
 /**

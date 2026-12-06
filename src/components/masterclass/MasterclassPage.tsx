@@ -20,14 +20,14 @@ export function MasterclassPage({ course }: { course: CoursePage }) {
       <CatalogBreadcrumbPageLabel label={course.title} />
       <article className="mc">
         <div className="mc-main">
-        {course.slug !== 'coaching' && <div className="mc-trailer">
+        <div className="mc-trailer">
           <iframe
             title={`${course.title} trailer`}
             src={`https://www.youtube-nocookie.com/embed/${course.trailerId}?rel=0`}
             allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
             allowFullScreen
           />
-        </div>}
+        </div>
         <header className="mc-intro">
           <div className="mc-meta">
             <span className="mc-game">Fortnite</span>

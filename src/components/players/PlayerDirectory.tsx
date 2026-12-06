@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
-import { ArrowDownUp, ArrowRight, BadgeCheck, BarChart3, Check, ChevronDown, Crosshair, MapPin, Search, SlidersHorizontal, Sparkles, UserPlus, UserRound, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowDownUp, ArrowRight, BadgeCheck, BarChart3, Check, ChevronDown, Crosshair, MapPin, Search, SlidersHorizontal, Sparkles, UserPlus, UserRound, UsersRound, X } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { useAccountSession } from '../../lib/account/use-account';
 import { fortniteTrackerUrl } from '../../lib/profile/banner';
@@ -16,8 +16,20 @@ import './players.css';
 
 type Player = { id?: string; username: string; displayName: string; avatar: string; tier: TrioTier | null; region: string; role: string; pr: number | null; trackerUrl?: string; profileLink?: string; secondaryName?: string };
 type Result = { status: 'ready'; viewerTier: TrioTier | null; players: Player[]; nextCursor?: string | null; preview?: boolean; total?: number } | { status: 'locked' | 'signed-out' | 'unavailable' | 'empty' };
-const tiers: TrioTier[] = ['beginner','intermediate','advanced','premium','fighting'];
-const label: Record<TrioTier,string> = { beginner:'Beginner', intermediate:'Intermediate', advanced:'Advanced', premium:'Premium', fighting:'Fighting Masterclass' };
+const tiers: TrioTier[] = ['fighting','beginner','intermediate','advanced','premium'];
+const label: Record<TrioTier,string> = { beginner:'Beginner', intermediate:'Intermediate', advanced:'Advanced', premium:'Pro tier', fighting:'Fighting Masterclass' };
+type FilterOption = { value: string; label: string };
+function FilterPopover({ name, icon, value, options, onChange, active = Boolean(value) }: { name: string; icon: ReactNode; value: string; options: FilterOption[]; onChange: (value: string) => void; active?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const selected = options.find(option => option.value === value);
+  return <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Trigger asChild><Button type="button" variant="icon-only" size="medium" className="players-filter-button" aria-label={name} aria-haspopup="dialog" aria-expanded={open} data-active={active || undefined} title={selected && value ? `${name}: ${selected.label}` : name} leadingIcon={<>{icon}<ChevronDown className="players-filter-chevron" aria-hidden="true" /></>} /></Popover.Trigger>
+    <Popover.Portal><Popover.Content className="players-filter-popover" sideOffset={8} align="end" collisionPadding={16} aria-label={name}>
+      <p className="players-filter-popover__title">{name}</p>
+      <div className="players-filter-popover__options">{options.map(option => <Popover.Close asChild key={option.value}><button type="button" className="players-filter-option" data-selected={value === option.value || undefined} aria-pressed={value === option.value} onClick={() => onChange(option.value)}><span>{option.label}</span>{value === option.value && <Check aria-hidden="true" />}</button></Popover.Close>)}</div>
+    </Popover.Content></Popover.Portal>
+  </Popover.Root>;
+}
 function TrackerIcon() {
   return <>
     <img src="https://www.google.com/s2/favicons?domain=fortnitetracker.com&sz=64" alt="" width={16} height={16} onError={(event) => { event.currentTarget.hidden = true; event.currentTarget.nextElementSibling?.removeAttribute('hidden'); }} />
@@ -73,7 +85,7 @@ export function PlayerDirectory() {
   useEffect(()=>{
     if (!user) {setIsAdmin(false);setPreview(false);return;}
     const controller=new AbortController();
-    void user.getIdToken().then(token=>fetch('/api/players/admin?check=1',{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})).then(response=>{if(!controller.signal.aborted){setIsAdmin(response.ok);if(response.ok){setPreview(true);setSort('complete');}}}).catch(()=>{});
+    void user.getIdToken().then(token=>fetch('/api/players/admin?check=1',{headers:{Authorization:`Bearer ${token}`},cache:'no-store',signal:controller.signal})).then(response=>{if(!controller.signal.aborted)setIsAdmin(response.ok);}).catch(()=>{});
     return ()=>controller.abort();
   },[user]);
   const trioReady = profile ? trioFinderReady(profile) : false;
@@ -135,17 +147,21 @@ export function PlayerDirectory() {
     : trioRestricted
       ? null
       : <Button href={trioFinderCompletionHref(profile)} variant="secondary" size="small">{trioFinderCompletionLabel(profile)}</Button>;
+  const hasPlayerFilters = Boolean(query.trim() || region || role || tier || min || max);
+  function clearPlayerFilters() {
+    setQuery(''); setRegion(''); setRole(''); setTier(''); setMin(''); setMax(''); setSort(preview ? 'complete' : 'highest');
+  }
   return <div className="app-page-frame players-page"><div className="players-scroll"><h1>Players</h1>{isAdmin && <div className="players-consent"><Button type="button" variant="secondary" size="small" aria-pressed={preview} onClick={()=>{setPreview(!preview);setSort(!preview ? 'complete' : 'highest');setTier('');}}>{preview ? 'Exit admin preview' : 'Admin preview'}</Button><Button href="/admin/reports?category=inaccurate_pr" variant="ghost" size="small">PR fraud reports</Button>{preview && <span>Private administrator preview</span>}</div>}{!preview && user && ready && needsSetup && <div className="players-consent"><p>{setupCopy}</p>{setupAction}</div>}{locked ? <TrioFinderPaywall signedOut={result?.status === 'signed-out'} /> : result?.status === 'empty' ? <p className="players-message" role="status">No players are available for discovery yet.</p> : <><div className="players-filters">
-  <label className="players-search"><Search aria-hidden="true"/><span className="sr-only">Search players</span><input ref={searchRef} type="search" aria-keyshortcuts="Control+K Meta+K" placeholder="Search players..." value={query} onChange={e=>setQuery(e.target.value)}/><span className="players-search__shortcut" aria-hidden="true"><kbd>{isMac ? 'Cmd' : 'Ctrl'}</kbd><kbd>K</kbd></span></label>
+  <label className="players-search"><Search aria-hidden="true"/><span className="sr-only">Search players</span><input ref={searchRef} type="search" aria-keyshortcuts="Control+K Meta+K" placeholder="Search players..." value={query} onChange={e=>setQuery(e.target.value)}/><span className="players-search__shortcut" aria-hidden="true"><kbd>{isMac ? '⌘' : 'Ctrl'}</kbd><span className="players-search__shortcut-plus">+</span><kbd>K</kbd></span></label>
   <div className="players-filter-actions" aria-label="Player filters">
-    <label className="players-icon-select" data-active={!!region || undefined} title={region ? `Region: ${regionLabel(region)}` : 'Filter by region'}><MapPin aria-hidden="true"/><ChevronDown className="players-icon-chevron" aria-hidden="true"/><span className="sr-only">Region</span><select value={region} onChange={e=>setRegion(e.target.value)}><option value="">All regions</option>{regions.map(x=><option key={x} value={x}>{regionLabel(x)}</option>)}</select></label>
-    <label className="players-icon-select" data-active={!!role || undefined} title={role ? `Role: ${role}` : 'Filter by role'}><Crosshair aria-hidden="true"/><ChevronDown className="players-icon-chevron" aria-hidden="true"/><span className="sr-only">Role</span><select value={role} onChange={e=>setRole(e.target.value)}><option value="">All roles</option>{roles.map(x=><option key={x}>{x}</option>)}</select></label>
-    <label className="players-icon-select" data-active={!!tier || undefined} title={tier ? `Tier: ${tier === 'unverified' ? 'Membership unverified' : label[tier as TrioTier]}` : 'Filter by tier'}><BadgeCheck aria-hidden="true"/><ChevronDown className="players-icon-chevron" aria-hidden="true"/><span className="sr-only">Subscription</span><select value={tier} onChange={e=>setTier(e.target.value)}><option value="">All tiers</option>{preview ? <option value="unverified">Membership unverified</option> : tiers.filter(x=>result?.status === 'ready' && result.viewerTier !== null).map(x=><option key={x} value={x}>{label[x]}</option>)}</select></label>
+    <FilterPopover name="Filter by region" icon={<MapPin aria-hidden="true" />} value={region} onChange={setRegion} options={[{value:'',label:'All regions'},...regions.map(value=>({value,label:regionLabel(value)}))]} />
+    <FilterPopover name="Filter by role" icon={<Crosshair aria-hidden="true" />} value={role} onChange={setRole} options={[{value:'',label:'All roles'},...roles.map(value=>({value,label:value}))]} />
+    <FilterPopover name="Filter by membership" icon={<BadgeCheck aria-hidden="true" />} value={tier} onChange={setTier} options={[{value:'',label:'All tiers'},...(preview ? [...tiers.map(value=>({value,label:label[value]})),{value:'unverified',label:'Membership unverified'}] : tiers.filter(value=>result?.status === 'ready' && result.viewerTier !== null).map(value=>({value,label:label[value]})))]} />
     <Popover.Root><Popover.Trigger asChild><Button variant="icon-only" aria-label="Filter by PR" size="medium" className="players-filter-button" title="Filter by PR" data-active={!!min || !!max || undefined} leadingIcon={<SlidersHorizontal/>}/></Popover.Trigger><Popover.Portal><Popover.Content className="players-pr-popover" sideOffset={8} align="end" collisionPadding={16}><p className="players-pr-title">Power ranking</p><div className="players-pr-fields"><label>Minimum PR<input type="number" min="0" placeholder="Min" value={min} onChange={e=>setMin(e.target.value)}/></label><label>Maximum PR<input type="number" min="0" placeholder="Max" value={max} onChange={e=>setMax(e.target.value)}/></label></div><Popover.Close asChild><Button variant="secondary" size="small">Done</Button></Popover.Close></Popover.Content></Popover.Portal></Popover.Root>
-    <label className="players-icon-select" data-active={(preview ? sort !== 'complete' : sort !== 'highest') || undefined} title={sort === 'complete' ? 'Sort: most complete' : sort === 'highest' ? 'Sort: PR descending' : 'Sort: PR ascending'}><ArrowDownUp aria-hidden="true"/><ChevronDown className="players-icon-chevron" aria-hidden="true"/><span className="sr-only">Sort players</span><select value={sort} onChange={e=>setSort(e.target.value)}>{preview && <option value="complete">Most complete</option>}<option value="highest">PR descending</option><option value="lowest">PR ascending</option></select></label>
+    <FilterPopover name="Sort players" icon={<ArrowDownUp aria-hidden="true" />} value={sort} active={preview ? sort !== 'complete' : sort !== 'highest'} onChange={setSort} options={[...(preview ? [{value:'complete',label:'Most complete'}] : []),{value:'highest',label:'PR descending'},{value:'lowest',label:'PR ascending'}]} />
   </div>
-  {(region || role || tier || min || max || (preview ? sort !== 'complete' : sort !== 'highest')) && <div className="players-active-filters" aria-label="Active filters"><span>{[region && regionLabel(region), role, tier && (tier === 'unverified' ? 'Membership unverified' : label[tier as TrioTier]), (min || max) && `PR ${min || '0'}-${max || 'any'}`, sort === 'lowest' && 'PR ascending', preview && sort === 'highest' && 'PR descending'].filter(Boolean).join(' | ')}</span><button type="button" onClick={()=>{setRegion('');setRole('');setTier('');setMin('');setMax('');setSort(preview ? 'complete' : 'highest');}} aria-label="Clear filters" title="Clear filters"><X aria-hidden="true"/></button></div>}
-</div>{!result ? <Skeleton/> : result.status === 'unavailable' ? <p className="players-message" role="alert">Player discovery is unavailable right now. Please try again later.</p> : <><p className="players-count" aria-live="polite">{result.status === 'ready' && result.preview ? `${players.length} of ${result.total} players` : `${players.length} ${players.length === 1 ? 'player' : 'players'}`}</p>{players.length ? <div className="players-grid">{players.map(player=>{
+  {(hasPlayerFilters || (preview ? sort !== 'complete' : sort !== 'highest')) && <div className="players-active-filters" aria-label="Active filters"><span>{[query.trim() && `Search: ${query.trim()}`, region && regionLabel(region), role, tier && (tier === 'unverified' ? 'Membership unverified' : label[tier as TrioTier]), (min || max) && `PR ${min || '0'}-${max || 'any'}`, sort === 'lowest' && 'PR ascending', preview && sort === 'highest' && 'PR descending'].filter(Boolean).join(' | ')}</span><button type="button" onClick={clearPlayerFilters} aria-label="Clear filters" title="Clear filters"><X aria-hidden="true"/></button></div>}
+</div>{!result ? <Skeleton/> : result.status === 'unavailable' ? <p className="players-message" role="alert">Player discovery is unavailable right now. Please try again later.</p> : <>{players.length > 0 && <p className="players-count" aria-live="polite">{result.status === 'ready' && result.preview ? `${players.length} of ${result.total} players` : `${players.length} ${players.length === 1 ? 'player' : 'players'}`}</p>}{players.length ? <div className="players-grid">{players.map(player=>{
   const premium = player.tier === 'premium';
   const href = preview ? player.profileLink : `/@${encodeURIComponent(player.username)}`;
   const tracker = fortniteTrackerUrl(player.trackerUrl || '');
@@ -158,7 +174,7 @@ export function PlayerDirectory() {
       <strong>{player.displayName}{premium && <PremiumBadge />}</strong>
       {preview && player.secondaryName && <span className="player-card__meta">{player.secondaryName}</span>}
       <span className="player-card__meta">{[player.role,regionLabel(player.region)].filter(Boolean).join(' · ') || 'Profile details unavailable'}</span>
-      <span className="player-card__badge" aria-label={player.tier ? undefined : 'Membership unverified'}>{player.tier ? label[player.tier] : 'Unverified'}</span>
+      <span className="player-card__badge" aria-label={player.tier ? undefined : 'Membership unverified'}>{player.tier ? label[player.tier] : 'Membership unverified'}</span>
     </span>
   </>;
   const aside = <span className="player-card__aside">
@@ -169,5 +185,5 @@ export function PlayerDirectory() {
     {tracker && <a className="player-card__tracker" href={tracker} target="_blank" rel="noopener noreferrer" aria-label={`Open ${player.displayName}'s Fortnite Tracker (opens in a new tab)`} title="Fortnite Tracker"><TrackerIcon /></a>}
   </span>;
   return <article className={className} key={player.id || player.username}>{href ? <a className="player-card__main" href={href}>{identity}</a> : <div className="player-card__main">{identity}</div>}<div className="player-card__actions">{!preview && user && <InviteButton username={player.username} state={inviteStates[player.username]} onState={value => setInviteStates(current => ({ ...current, [player.username]: value }))}/>}</div>{aside}</article>;
-})}</div> : <p className="players-message">{result.status === 'ready' && result.nextCursor ? 'No matches in this batch.' : 'No players found.'}</p>}{result.status === 'ready' && result.nextCursor && <div className="players-load-more"><Button type="button" variant="secondary" disabled={loadingMore} onClick={loadMore}>{loadingMore ? 'Loading...' : 'Load more'}</Button></div>}{loadError && <p className="players-message" role="alert">{loadError}</p>}</>}</>}</div></div>;
+})}</div> : result.status === 'ready' && result.nextCursor ? <section className="players-empty players-empty--batch" role="status"><span className="players-empty__icon" aria-hidden="true"><Search /></span><p className="players-empty__eyebrow">Still searching</p><h2>No matches in this batch</h2><p>There may be more players further down the list.</p><Button type="button" variant="secondary" disabled={loadingMore} onClick={loadMore}>{loadingMore ? 'Loading...' : 'Load more players'}</Button></section> : <section className="players-empty" role="status"><span className="players-empty__icon" aria-hidden="true">{hasPlayerFilters ? <Search /> : <UsersRound />}</span><p className="players-empty__eyebrow">{hasPlayerFilters ? 'Try another search' : 'Trio Finder'}</p><h2>{hasPlayerFilters ? 'No players match those filters' : 'No players to show yet'}</h2><p>{hasPlayerFilters ? 'Try a broader search, or clear your filters to see everyone available.' : 'Players show up here once they finish setting up and choose to be discoverable. Check back as more players join.'}</p>{hasPlayerFilters && <Button type="button" variant="secondary" onClick={clearPlayerFilters}>Clear filters</Button>}</section>}{result.status === 'ready' && result.nextCursor && players.length > 0 && <div className="players-load-more"><Button type="button" variant="secondary" disabled={loadingMore} onClick={loadMore}>{loadingMore ? 'Loading...' : 'Load more'}</Button></div>}{loadError && <p className="players-message" role="alert">{loadError}</p>}</>}</>}</div></div>;
 }

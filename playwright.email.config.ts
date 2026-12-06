@@ -12,5 +12,5 @@ export default defineConfig({
   timeout: 30000,
   workers: 1,
   reporter: 'list',
-  webServer: [{ command: 'npx firebase-tools emulators:start --config firebase.payments-emulator.json --project demo-path-to-pro-email', url: 'http://127.0.0.1:18089', timeout: 120000, reuseExistingServer: false }],
+  webServer: process.env.EMAIL_TEST_MANAGED_EMULATOR === 'true' ? [] : [{ command: 'npx firebase-tools emulators:start --config firebase.payments-emulator.json --project demo-path-to-pro-email', url: 'http://127.0.0.1:19099', timeout: 120000, reuseExistingServer: false }],
 });

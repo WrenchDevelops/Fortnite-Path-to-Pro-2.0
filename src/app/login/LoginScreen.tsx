@@ -8,7 +8,7 @@ import { siteAsset } from '../../lib/site-assets';
 import { Button } from '../../components/ui/Button';
 import { Input, PasswordInput } from '../../components/ui/Input';
 import { AuthCard, AuthErrorToast, AuthForm, AuthItem, AuthPage, AuthPress, AuthTap } from '../../components/auth/AuthStage';
-import { authMessage, createAccount, finishSocialSignIn, onboardingDestination, rememberTrioInvite, sendPasswordReset, signInWithEmail, signInWithProvider, type ProviderId } from '../../lib/account/client';
+import { authMessage, createAccount, finishSocialSignIn, onboardingDestination, readLastOAuthProvider, rememberTrioInvite, sendPasswordReset, signInWithEmail, signInWithProvider, type ExternalProviderId, type ProviderId } from '../../lib/account/client';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { getFirebaseWebApp } from '../../lib/firebase-client';
 import { DiscordMark, GoogleMark, TwitchMark, XMark } from './ProviderMarks';
@@ -44,8 +44,11 @@ export function LoginScreen({ initialMode = 'login', initialInvite, embedded = f
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<{ field: FieldName | null; message: string } | null>(null);
   const [status, setStatus] = useState('');
+  const [lastUsedProvider, setLastUsedProvider] = useState<ProviderId | null>(null);
 
   useEffect(() => { rememberTrioInvite(initialInvite); }, [initialInvite]);
+
+  useEffect(() => { setLastUsedProvider(readLastOAuthProvider()); }, []);
 
   function setPhaseNow(next: Phase) {
     phaseRef.current = next;
@@ -57,12 +60,18 @@ export function LoginScreen({ initialMode = 'login', initialInvite, embedded = f
     const url = new URL(window.location.href);
     const result = url.searchParams.get('social');
     if (!result) return;
+    const socialProvider = url.searchParams.get('provider');
     url.searchParams.delete('social');
+    url.searchParams.delete('provider');
     window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     if (result === 'error') { setError({field:null, message:'Could not sign in with that provider. Please try again.'}); return; }
     if (result !== 'complete') return;
     phaseRef.current = 'loading'; setPhase('loading');
-    void finishSocialSignIn().then(() => onboardingDestination()).then(destination => { phaseRef.current = 'success'; setPhase('success'); router.replace(destination); }).catch(reason => { phaseRef.current = 'idle'; setPhase('idle'); setError({field:null, message:authMessage(reason)}); });
+    const validSocialProviders: ExternalProviderId[] = ['discord', 'twitch', 'epic', 'x'];
+    if (!validSocialProviders.includes(socialProvider as ExternalProviderId)) {
+      phaseRef.current = 'idle'; setPhase('idle'); setError({field:null, message:'Could not identify the sign-in provider. Please try again.'}); return;
+    }
+    void finishSocialSignIn(socialProvider as ExternalProviderId).then(() => { setLastUsedProvider(socialProvider as ProviderId); return onboardingDestination(); }).then(destination => { phaseRef.current = 'success'; setPhase('success'); router.replace(destination); }).catch(reason => { phaseRef.current = 'idle'; setPhase('idle'); setError({field:null, message:authMessage(reason)}); });
   }, [embedded, router]);
 
   useEffect(() => {
@@ -127,6 +136,7 @@ export function LoginScreen({ initialMode = 'login', initialInvite, embedded = f
     setPhaseNow('loading');
     try {
       await signInWithProvider(id);
+      setLastUsedProvider(id);
       await go(await onboardingDestination());
     } catch (reason) {
       setPhaseNow('idle');
@@ -173,7 +183,7 @@ export function LoginScreen({ initialMode = 'login', initialInvite, embedded = f
           <AuthItem>
             <div className="login-page__providers" role="group" aria-label="Continue with a provider">
               {providers.map(({ id, name, Mark }) => (
-                <ProviderButton key={id} id={id} name={name} Mark={Mark} disabled={phase !== 'idle'} onSelect={() => void provider(id)} />
+                <ProviderButton key={id} id={id} name={name} Mark={Mark} disabled={phase !== 'idle'} lastUsed={lastUsedProvider === id} onSelect={() => void provider(id)} />
               ))}
             </div>
           </AuthItem>
@@ -254,12 +264,13 @@ export function LoginScreen({ initialMode = 'login', initialInvite, embedded = f
 }
 
 function ProviderButton({
-  id, name, Mark, disabled, onSelect,
+  id, name, Mark, disabled, lastUsed, onSelect,
 }: {
   id: ProviderId;
   name: string;
   Mark: () => ReactNode;
   disabled: boolean;
+  lastUsed: boolean;
   onSelect: () => void;
 }) {
   return (
@@ -267,11 +278,11 @@ function ProviderButton({
       className="login-page__provider"
       data-provider={id}
       disabled={disabled}
-      aria-label={id === 'google' ? 'Continue with Google, last used' : `Continue with ${name}`}
+      aria-label={`Continue with ${name}${lastUsed ? ', last used' : ''}`}
       onClick={onSelect}
     >
       <Mark />
-      {id === 'google' ? <span className="login-page__last-used">Last used</span> : null}
+      {lastUsed ? <span className="login-page__last-used">Last used</span> : null}
     </AuthTap>
   );
 }

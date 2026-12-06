@@ -732,6 +732,7 @@
 .membership-tier.is-active .membership-status-dot { background:var(--color-success); box-shadow:0 0 0 3px color-mix(in srgb, var(--color-success) 16%, transparent); }
 .membership-tier__actions { display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:14px; flex:none; }
 .membership-tier__renewal { display:inline-flex; align-items:center; gap:7px; color:var(--color-secondary); font-size:12px; }
+.membership-tier__renewal > span { display:grid; gap:2px; }
 .membership-section { display:grid; gap:20px; padding:24px; border:1px solid var(--color-border); border-radius:var(--radius-card); background:var(--color-panel); }
 .membership-section__heading { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
 .membership-section__heading h3 { margin:0; font:600 18px/1.4 var(--font-heading); }

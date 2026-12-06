@@ -1,4 +1,6 @@
 import { createServer, type Server } from 'node:http';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { test, expect } from '@playwright/test';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -67,6 +69,33 @@ test('branded templates render for each requested workflow type', () => {
     expect(html).toContain('#FCD23E');
     expect(html).toContain(`${kind} update`);
     expect(text).toContain('Workflow fixture');
+  }
+});
+
+test('captures all 12 email templates on desktop and mobile', async ({ page }) => {
+  const kinds = ['purchase', 'coaching', 'masterclass', 'premium', 'renewal', 'payment-failed', 'cancellation', 'account-created', 'trio-invitation', 'trio-accepted', 'announcement', 'deployment'] as const;
+  const art = 'https://pub-12e63c93dbd64b34bd295ff3bf7b338d.r2.dev';
+  const heroImages: Record<(typeof kinds)[number], string | undefined> = { purchase: `${art}/masterclasses/advanced.png`, coaching: undefined, masterclass: `${art}/masterclasses/advanced.png`, premium: `${art}/discover/masterclasses.png`, renewal: `${art}/masterclasses/intermediate.png`, 'payment-failed': `${art}/discover/fighting.png`, cancellation: `${art}/masterclasses/beginner.png`, 'account-created': `${art}/discover/official-trailer.webp`, 'trio-invitation': `${art}/discover/trio.jpg`, 'trio-accepted': undefined, announcement: `${art}/discover/official-trailer.webp`, deployment: `${art}/discover/game-plans.jpg` };
+  const output = join(process.cwd(), 'test-results-email', 'previews');
+  await mkdir(output, { recursive: true });
+  for (const kind of kinds) {
+    const { html } = renderEmail({ title: `${kind} preview`, intro: 'A visual review of the Path to Pro email system.', kind, recipientName: 'Test Player', recipientAvatar: `${art}/discover/players/rook.jpg`, image: heroImages[kind], imageAlt: 'Path to Pro Fortnite artwork', videoUrl: 'https://fortnitepathtopro.com/advanced', videoImage: `${art}/discover/path-to-pro-video-thumbnail.png`, details: { Product: 'Advanced Masterclass', Amount: '$50.00', 'Order reference': 'preview-only' }, roster: [{ name: 'Test Player', username: 'testplayer', status: 'TRIO MEMBER' }, { name: 'Juno', username: 'juno', avatar: `${art}/discover/players/juno.jpg`, status: 'TRIO MEMBER' }, { name: 'Open slot', status: 'Open slot' }], sections: [{ title: 'A better endgame', body: 'See the latest strategy breakdown and learn the rotations.', image: `${art}/masterclasses/advanced.png`, imageAlt: 'Advanced Masterclass', url: 'https://fortnitepathtopro.com/advanced' }], action: { label: 'Explore Path to Pro', url: 'https://fortnitepathtopro.com/discover' } });
+    for (const viewport of [{ name: 'desktop', width: 1440, height: 900 }, { name: 'mobile', width: 390, height: 844 }]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.setContent(html, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => Array.from(document.images).every(image => image.complete));
+      expect(await page.locator('img').evaluateAll(images => images.filter(image => !(image as HTMLImageElement).naturalWidth).length)).toBe(0);
+      await page.screenshot({ path: join(output, `${kind}-${viewport.name}.png`), fullPage: true });
+    }
+  }
+});
+
+test('sends the complete preview set only to the configured Resend test recipient', async () => {
+  test.skip(process.env.EMAIL_SEND_PREVIEWS !== 'true' || !process.env.EMAIL_TEST_RECIPIENT || process.env.RESEND_TEST_MODE !== 'true' || process.env.RESEND_EMAILS_ENABLED !== 'true' || !process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL, 'Explicit preview sending, test mode, a valid Resend sender, and a configured test recipient are required.');
+  const kinds = ['purchase', 'coaching', 'masterclass', 'premium', 'renewal', 'payment-failed', 'cancellation', 'account-created', 'trio-invitation', 'trio-accepted', 'announcement', 'deployment'] as const;
+  const image = 'https://pub-12e63c93dbd64b34bd295ff3bf7b338d.r2.dev/discover/official-trailer.webp';
+  for (const kind of kinds) {
+    await sendEmail({ id: `email_preview_${Date.now()}_${kind}`, to: process.env.EMAIL_TEST_RECIPIENT!, subject: `[Preview] Path to Pro · ${kind}`, previewTest: true, content: { title: `Preview: ${kind}`, intro: 'This is a design preview sent only to the configured Resend test recipient.', kind, recipientName: 'Preview player', image, imageAlt: 'Path to Pro Fortnite artwork', details: { Product: 'Preview product', Amount: '$0.00', Status: 'Test only' }, roster: [{ name: 'Preview player', status: 'TRIO MEMBER' }, { name: 'Preview teammate', status: 'TRIO MEMBER' }, { name: 'Open slot', status: 'Open slot' }], action: { label: 'Explore Path to Pro', url: 'https://fortnitepathtopro.com/discover' } } });
   }
 });
 

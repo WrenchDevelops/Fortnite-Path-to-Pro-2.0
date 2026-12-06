@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 
 import { ArrowRight, ChevronDown } from 'lucide-react';
 
-
 import { Button } from '../../../components/ui/Button';
 
 import { siteAsset } from '../../../lib/site-assets';
@@ -50,14 +49,6 @@ export default function DiscoveryPage() {
     <section className="app-page-frame discover" aria-labelledby="discover-title">
 
       <div className="discover__scroll">
-
-        <div className="discover__atmosphere" aria-hidden="true">
-
-          <img className="discover__atmosphere-image" src={siteAsset('/assets/discover-page-background.jpg')} alt="" />
-
-          <div className="discover__atmosphere-fade" />
-
-        </div>
 
         <DiscoverBar />
 
@@ -117,7 +108,7 @@ export default function DiscoveryPage() {
 
               <div className="creator-intro__portrait">
 
-                <img src={siteAsset('/pfps/deckzee.png')} alt="Deckzee" width={1080} height={1080} />
+                <img src={siteAsset('/creators/deckzee.png')} alt="Deckzee" width={1080} height={1080} />
 
               </div>
 
@@ -188,7 +179,7 @@ export default function DiscoveryPage() {
 
               <article className="coaching-card coaching-card--plan">
 
-                <img className="coaching-card__art" src={siteAsset('/discover/game-plans.jpg')} alt="" loading="lazy" />
+                <img className="coaching-card__art" src="/discover/game-plans.jpg" alt="" loading="lazy" />
 
                 <div className="coaching-card__content"><h3>Personalized<br />{' '}game plans</h3><p>Build a clearer approach around your play, from practice to competition.</p></div>
 
@@ -204,7 +195,7 @@ export default function DiscoveryPage() {
 
               <article className="coaching-card coaching-card--calls">
 
-                <img className="coaching-card__art" src={siteAsset('/discover/trio.jpg')} alt="" loading="lazy" />
+                <img className="coaching-card__art" src="/discover/private-coaching-calls.png" alt="" loading="lazy" />
 
                 <div className="coaching-card__content"><h3>Private coaching calls</h3><p>Talk through your game directly with Deckzee.</p></div>
 
