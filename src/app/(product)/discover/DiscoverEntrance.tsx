@@ -4,7 +4,6 @@ import { ArrowDown } from 'lucide-react';
 import { motion, MotionConfig, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Button } from '../../../components/ui/Button';
-import { siteAsset } from '../../../lib/site-assets';
 
 const ease = [0.4, 0, 0.2, 1] as const;
 const revealEase = [0.22, 1, 0.36, 1] as const;
