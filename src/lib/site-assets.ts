@@ -7,5 +7,6 @@ export const siteAssetOrigin =
 export function siteAsset(path: string) {
   if (/^https?:\/\//i.test(path)) return path;
   const normalized = path.startsWith('/') ? path : `/${path}`;
-  return `${siteAssetOrigin}${normalized}`;
+  const version = normalized === '/discover/seasonal-coaching-background.png' ? '?v=20261212' : '';
+  return `${siteAssetOrigin}${normalized}${version}`;
 }
